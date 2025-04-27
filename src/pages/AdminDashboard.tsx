@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useChat, Room } from "@/contexts/ChatContext";
@@ -241,15 +240,11 @@ export default function AdminDashboard() {
             <CardHeader>
               <CardTitle>User Management</CardTitle>
               <CardDescription>
-                This feature will be available in the next update.
+                Manage user profiles and information
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-center h-64 border rounded-md border-dashed">
-                <p className="text-muted-foreground">
-                  User management features coming soon.
-                </p>
-              </div>
+              <UserManagement />
             </CardContent>
           </Card>
         </TabsContent>

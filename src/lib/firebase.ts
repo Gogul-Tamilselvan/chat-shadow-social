@@ -6,22 +6,15 @@ import { getStorage } from "firebase/storage";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  // Use fallback values if environment variables are not set
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "YOUR_API_KEY",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "YOUR_AUTH_DOMAIN",
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || "YOUR_DATABASE_URL",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "YOUR_PROJECT_ID",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "YOUR_STORAGE_BUCKET",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "YOUR_MESSAGING_SENDER_ID",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "YOUR_APP_ID",
+  apiKey: "AIzaSyDxwq8egjCfV61KW6SRR0MqmR_AZ05nYDY",
+  authDomain: "chatting-ap-ca044.firebaseapp.com",
+  databaseURL: "https://chatting-ap-ca044-default-rtdb.firebaseio.com",
+  projectId: "chatting-ap-ca044",
+  storageBucket: "chatting-ap-ca044.firebasestorage.app",
+  messagingSenderId: "449176777801",
+  appId: "1:449176777801:web:cc804c82a6388abe14fb98",
+  measurementId: "G-4Z64KPSS8X"
 };
-
-console.log("Firebase config:", {
-  apiKey: firebaseConfig.apiKey ? "Exists (hidden)" : "Missing",
-  authDomain: firebaseConfig.authDomain ? "Exists" : "Missing",
-  databaseURL: firebaseConfig.databaseURL ? "Exists" : "Missing",
-  projectId: firebaseConfig.projectId ? "Exists" : "Missing",
-});
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
