@@ -1,18 +1,23 @@
-
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { 
-  User,
+  User as FirebaseUser,
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
   signOut, 
   onAuthStateChanged,
-  GoogleAuthProvider,
-  signInWithPopup,
   updateProfile
 } from "firebase/auth";
-import { ref, set, onValue, onDisconnect, get } from "firebase/database";
-import { auth, db, googleProvider } from "@/lib/firebase";
+import { 
+  doc, 
+  setDoc, 
+  getDoc, 
+  updateDoc, 
+  onSnapshot,
+  serverTimestamp 
+} from "firebase/firestore";
+import { auth, firestore, googleProvider } from "@/lib/firebase";
 import { useToast } from "@/components/ui/use-toast";
+import { User } from "@/types/user";
 
 interface AuthContextType {
   currentUser: User | null;
@@ -50,60 +55,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    const adminRef = ref(db, `admins/${currentUser.uid}`);
-    const unsubscribeAdmin = onValue(adminRef, (snapshot) => {
-      setIsAdmin(snapshot.exists());
+    const unsubscribe = onSnapshot(doc(firestore, `users/${currentUser.uid}`), (doc) => {
+      const userData = doc.data();
+      setIsAdmin(userData?.isAdmin || false);
+      setIsSuperUser(userData?.isSuperUser || false);
     });
 
-    const superUserRef = ref(db, `superUsers/${currentUser.uid}`);
-    const unsubscribeSuperUser = onValue(superUserRef, (snapshot) => {
-      setIsSuperUser(snapshot.exists());
-    });
-
-    return () => {
-      unsubscribeAdmin();
-      unsubscribeSuperUser();
-    };
+    return () => unsubscribe();
   }, [currentUser]);
 
   // Set online status
   useEffect(() => {
     if (!currentUser) return;
 
-    const userStatusRef = ref(db, `users/${currentUser.uid}/online`);
-    set(userStatusRef, true);
+    const userRef = doc(firestore, `users/${currentUser.uid}`);
+    
+    // Set user to online
+    updateDoc(userRef, {
+      online: true,
+      lastSeen: serverTimestamp()
+    });
 
     // Set user to offline when they disconnect
-    const connectedRef = ref(db, ".info/connected");
-    const unsubscribe = onValue(connectedRef, (snapshot) => {
-      if (snapshot.val() === true) {
-        // User is online
-        const userRef = ref(db, `users/${currentUser.uid}`);
-        set(userRef, {
-          email: currentUser.email,
-          displayName: currentUser.displayName,
-          photoURL: currentUser.photoURL,
-          online: true,
-          lastSeen: new Date().toISOString()
-        });
+    const unsubscribe = () => {
+      updateDoc(userRef, {
+        online: false,
+        lastSeen: serverTimestamp()
+      });
+    };
 
-        // When user disconnects, update the lastSeen timestamp
-        onDisconnect(userStatusRef).set(false);
-      }
-    });
-
-    return () => unsubscribe();
-  }, [currentUser]);
-
-  // Auth state listener
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
-      setIsLoading(false);
-    });
+    window.addEventListener('beforeunload', unsubscribe);
     
-    return () => unsubscribe();
-  }, []);
+    return () => {
+      window.removeEventListener('beforeunload', unsubscribe);
+      unsubscribe();
+    };
+  }, [currentUser]);
 
   // Signup function
   const signup = async (email: string, password: string, username: string) => {
@@ -111,13 +98,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const result = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(result.user, { displayName: username });
 
-      // Save user information to database
-      await set(ref(db, `users/${result.user.uid}`), {
+      // Create user document in Firestore
+      await setDoc(doc(firestore, `users/${result.user.uid}`), {
         email: result.user.email,
         displayName: username,
         photoURL: result.user.photoURL,
         online: true,
-        lastSeen: new Date().toISOString()
+        lastSeen: serverTimestamp(),
+        isAdmin: false,
+        isSuperUser: false
       });
 
       toast({
@@ -141,6 +130,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (email: string, password: string) => {
     try {
       const result = await signInWithEmailAndPassword(auth, email, password);
+      
+      // Update online status and last seen
+      await updateDoc(doc(firestore, `users/${result.user.uid}`), {
+        online: true,
+        lastSeen: serverTimestamp()
+      });
+
       toast({
         title: "Login successful",
         description: `Welcome back, ${result.user.displayName || "User"}!`,
@@ -163,12 +159,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const result = await signInWithPopup(auth, googleProvider);
       
       // Check if user exists, if not create profile
-      await set(ref(db, `users/${result.user.uid}`), {
+      await setDoc(doc(firestore, `users/${result.user.uid}`), {
         email: result.user.email,
         displayName: result.user.displayName,
         photoURL: result.user.photoURL,
         online: true,
-        lastSeen: new Date().toISOString()
+        lastSeen: serverTimestamp(),
+        isAdmin: false,
+        isSuperUser: false
       });
       
       toast({
@@ -192,8 +190,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       if (currentUser) {
         // Update online status before signing out
-        await set(ref(db, `users/${currentUser.uid}/online`), false);
-        await set(ref(db, `users/${currentUser.uid}/lastSeen`), new Date().toISOString());
+        await updateDoc(doc(firestore, `users/${currentUser.uid}`), {
+          online: false,
+          lastSeen: serverTimestamp()
+        });
       }
       await signOut(auth);
       toast({

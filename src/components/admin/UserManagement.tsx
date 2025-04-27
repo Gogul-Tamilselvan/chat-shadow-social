@@ -1,8 +1,6 @@
-
 import { useState, useEffect } from "react";
-import { ref, get, update } from "firebase/database";
-import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
-import { db, storage } from "@/lib/firebase";
+import { collection, query, onSnapshot, doc, updateDoc } from "firebase/firestore";
+import { firestore } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { UserCard } from "./UserCard";
@@ -17,62 +15,17 @@ export function UserManagement() {
   const { toast } = useToast();
 
   useEffect(() => {
-    fetchUsers();
+    const q = query(collection(firestore, 'users'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const usersData = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as User[];
+      setUsers(usersData);
+    });
+
+    return () => unsubscribe();
   }, []);
-
-  const fetchUsers = async () => {
-    try {
-      const usersRef = ref(db, 'users');
-      const snapshot = await get(usersRef);
-      if (snapshot.exists()) {
-        const usersData = Object.entries(snapshot.val()).map(([id, data]: [string, any]) => ({
-          id,
-          ...data
-        }));
-        setUsers(usersData);
-      }
-    } catch (error) {
-      console.error('Error fetching users:', error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load users",
-      });
-    }
-  };
-
-  const handleProfilePicChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!selectedUser || !e.target.files || !e.target.files[0]) return;
-    
-    setLoading(true);
-    try {
-      const file = e.target.files[0];
-      const imageRef = storageRef(storage, `profilePics/${selectedUser.id}`);
-      await uploadBytes(imageRef, file);
-      const photoURL = await getDownloadURL(imageRef);
-      
-      await update(ref(db, `users/${selectedUser.id}`), {
-        photoURL
-      });
-      
-      setSelectedUser(prev => prev ? { ...prev, photoURL } : null);
-      await fetchUsers();
-      
-      toast({
-        title: "Success",
-        description: "Profile picture updated successfully",
-      });
-    } catch (error) {
-      console.error('Error updating profile picture:', error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to update profile picture",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleUpdateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,14 +33,13 @@ export function UserManagement() {
 
     setLoading(true);
     try {
-      await update(ref(db, `users/${selectedUser.id}`), {
+      await updateDoc(doc(firestore, `users/${selectedUser.id}`), {
         displayName: selectedUser.displayName,
         age: selectedUser.age,
         about: selectedUser.about,
         gender: selectedUser.gender,
       });
 
-      await fetchUsers();
       setIsOpen(false);
       
       toast({

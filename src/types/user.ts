@@ -9,4 +9,5 @@ export interface User {
   gender?: string;
   online: boolean;
   lastSeen: string;
+  isAdmin?: boolean;
 }
