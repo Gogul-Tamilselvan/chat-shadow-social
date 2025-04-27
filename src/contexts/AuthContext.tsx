@@ -10,7 +10,7 @@ import {
   signInWithPopup,
   updateProfile
 } from "firebase/auth";
-import { ref, set, onValue } from "firebase/database";
+import { ref, set, onValue, onDisconnect } from "firebase/database";
 import { auth, db, googleProvider } from "@/lib/firebase";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -77,7 +77,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
 
         // When user disconnects, update the lastSeen timestamp
-        userStatusRef.onDisconnect().set(false);
+        // Fix: use onDisconnect() correctly
+        onDisconnect(userStatusRef).set(false);
       }
     });
 
