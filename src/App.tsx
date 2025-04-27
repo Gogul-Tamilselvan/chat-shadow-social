@@ -13,6 +13,7 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Chat from "./pages/Chat";
 import AdminDashboard from "./pages/AdminDashboard";
+import SuperUserDashboard from "./pages/SuperUserDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -34,7 +35,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
 // Admin route component
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
-  const { currentUser, isAdmin, isLoading } = useAuth();
+  const { currentUser, isAdmin, isSuperUser, isLoading } = useAuth();
   
   if (isLoading) {
     return <div>Loading...</div>;
@@ -44,8 +45,27 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
     return <Navigate to="/login" replace />;
   }
   
-  if (!isAdmin) {
+  if (!(isAdmin || isSuperUser)) {
     return <Navigate to="/chat" replace />;
+  }
+  
+  return <>{children}</>;
+};
+
+// SuperUser route component
+const SuperUserRoute = ({ children }: { children: React.ReactNode }) => {
+  const { currentUser, isSuperUser, isLoading } = useAuth();
+  
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+  
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  if (!isSuperUser) {
+    return <Navigate to="/admin" replace />;
   }
   
   return <>{children}</>;
@@ -78,6 +98,14 @@ const AppWithProviders = () => {
                     <AdminRoute>
                       <AdminDashboard />
                     </AdminRoute>
+                  } 
+                />
+                <Route 
+                  path="/superadmin" 
+                  element={
+                    <SuperUserRoute>
+                      <SuperUserDashboard />
+                    </SuperUserRoute>
                   } 
                 />
                 <Route path="*" element={<NotFound />} />

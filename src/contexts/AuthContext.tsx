@@ -10,13 +10,14 @@ import {
   signInWithPopup,
   updateProfile
 } from "firebase/auth";
-import { ref, set, onValue, onDisconnect } from "firebase/database";
+import { ref, set, onValue, onDisconnect, get } from "firebase/database";
 import { auth, db, googleProvider } from "@/lib/firebase";
 import { useToast } from "@/components/ui/use-toast";
 
 interface AuthContextType {
   currentUser: User | null;
   isAdmin: boolean;
+  isSuperUser: boolean;
   isLoading: boolean;
   signup: (email: string, password: string, username: string) => Promise<User | null>;
   login: (email: string, password: string) => Promise<User | null>;
@@ -37,22 +38,32 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [isSuperUser, setIsSuperUser] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const { toast } = useToast();
 
-  // Check if user is admin
+  // Check if user is admin or superuser
   useEffect(() => {
     if (!currentUser) {
       setIsAdmin(false);
+      setIsSuperUser(false);
       return;
     }
 
     const adminRef = ref(db, `admins/${currentUser.uid}`);
-    const unsubscribe = onValue(adminRef, (snapshot) => {
+    const unsubscribeAdmin = onValue(adminRef, (snapshot) => {
       setIsAdmin(snapshot.exists());
     });
 
-    return () => unsubscribe();
+    const superUserRef = ref(db, `superUsers/${currentUser.uid}`);
+    const unsubscribeSuperUser = onValue(superUserRef, (snapshot) => {
+      setIsSuperUser(snapshot.exists());
+    });
+
+    return () => {
+      unsubscribeAdmin();
+      unsubscribeSuperUser();
+    };
   }, [currentUser]);
 
   // Set online status
@@ -77,7 +88,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
 
         // When user disconnects, update the lastSeen timestamp
-        // Fix: use onDisconnect() correctly
         onDisconnect(userStatusRef).set(false);
       }
     });
@@ -203,6 +213,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const value: AuthContextType = {
     currentUser,
     isAdmin,
+    isSuperUser,
     isLoading,
     signup,
     login,

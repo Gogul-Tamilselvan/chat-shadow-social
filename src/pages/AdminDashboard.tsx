@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useChat, Room } from "@/contexts/ChatContext";
@@ -25,15 +26,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Home, Trash, CheckCircle } from "lucide-react";
+import { Home, Trash, CheckCircle, ShieldAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { UserManagement } from "@/components/admin/UserManagement";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { rooms, createRoom, setRoomAsDefault, deleteRoom } = useChat();
   const { toast } = useToast();
+  const { isSuperUser } = useAuth();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [roomDescription, setRoomDescription] = useState("");
@@ -109,10 +112,22 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
           <p className="text-muted-foreground">Manage chat rooms and users</p>
         </div>
-        <Button onClick={() => navigate("/")} className="flex items-center gap-2">
-          <Home className="h-4 w-4" />
-          Back to Chat
-        </Button>
+        <div className="flex gap-2">
+          {isSuperUser && (
+            <Button 
+              variant="default" 
+              onClick={() => navigate("/superadmin")} 
+              className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700"
+            >
+              <ShieldAlert className="h-4 w-4" />
+              Super Admin
+            </Button>
+          )}
+          <Button onClick={() => navigate("/")} className="flex items-center gap-2">
+            <Home className="h-4 w-4" />
+            Back to Chat
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="rooms">
