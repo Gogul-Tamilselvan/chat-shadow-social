@@ -28,6 +28,7 @@ import {
 import { Home, Trash, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { UserManagement } from "@/components/admin/UserManagement";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
