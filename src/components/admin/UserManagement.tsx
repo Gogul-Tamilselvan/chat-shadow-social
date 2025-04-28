@@ -1,7 +1,8 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, ChangeEvent } from "react";
 import { collection, query, onSnapshot, doc, updateDoc } from "firebase/firestore";
-import { firestore } from "@/lib/firebase";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { firestore, storage } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { UserCard } from "./UserCard";
@@ -59,12 +60,26 @@ export function UserManagement() {
     }
   };
 
-  // Add the missing handleProfilePicChange function
-  const handleProfilePicChange = async (userId: string, photoURL: string) => {
+  // Update handleProfilePicChange to accept a file input event
+  const handleProfilePicChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    if (!selectedUser || !e.target.files || e.target.files.length === 0) return;
+    
+    const file = e.target.files[0];
     try {
-      await updateDoc(doc(firestore, `users/${userId}`), {
+      // Upload file to Firebase Storage
+      const storageRef = ref(storage, `profile_pictures/${selectedUser.id}`);
+      await uploadBytes(storageRef, file);
+      
+      // Get the download URL
+      const photoURL = await getDownloadURL(storageRef);
+      
+      // Update user document with new photo URL
+      await updateDoc(doc(firestore, `users/${selectedUser.id}`), {
         photoURL
       });
+      
+      // Update the selected user state
+      setSelectedUser(prev => prev ? {...prev, photoURL} : null);
       
       toast({
         title: "Success",

@@ -25,8 +25,8 @@ export interface Message {
   receiverId?: string;
 }
 
-// Re-export User from our types
-export { User } from "@/types/user";
+// Re-export User from our types with the correct syntax
+export type { User } from "@/types/user";
 
 interface ChatContextType {
   rooms: Room[];
