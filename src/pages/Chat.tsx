@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,6 +12,7 @@ import { MessageInput } from "@/components/MessageInput";
 import { ProfileSetupModal } from "@/components/ProfileSetupModal";
 import { ProfileEditButton } from "@/components/ProfileEditButton";
 import { LogOut, Menu, Plus, Search, Shield, Users } from "lucide-react";
+import { NotificationDrawer } from "@/components/NotificationDrawer";
 
 const Chat = () => {
   const navigate = useNavigate();
@@ -34,12 +34,10 @@ const Chat = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"rooms" | "users">("rooms");
 
-  // Loading states
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(false);
 
-  // Filter rooms and users based on search query
   const filteredRooms = rooms.filter(room => 
     room.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -49,7 +47,6 @@ const Chat = () => {
     user.displayName.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Handle room creation
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newRoomName.trim()) return;
@@ -58,13 +55,11 @@ const Chat = () => {
     setNewRoomName("");
   };
 
-  // Handle logout
   const handleLogout = async () => {
     await logout();
     navigate("/login");
   };
 
-  // Close mobile sidebar when selecting a room or user
   useEffect(() => {
     setMobileSidebarOpen(false);
   }, [currentRoom, selectedUser]);
@@ -83,6 +78,7 @@ const Chat = () => {
             <div className="px-4 py-3 flex items-center justify-between border-b">
               <h2 className="text-lg font-semibold">ChatApp</h2>
               <div className="flex gap-2">
+                <NotificationDrawer />
                 {currentUser && isAdmin && (
                   <Button
                     variant="ghost"
@@ -232,6 +228,7 @@ const Chat = () => {
             <div className="px-4 py-3 flex items-center justify-between border-b">
               <h2 className="text-lg font-semibold">ChatApp</h2>
               <div className="flex gap-1">
+                <NotificationDrawer />
                 {currentUser && isAdmin && (
                   <Button
                     variant="ghost"
