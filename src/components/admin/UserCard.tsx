@@ -2,7 +2,6 @@
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Pencil } from "lucide-react";
-import { DialogTrigger } from "@/components/ui/dialog";
 import { User } from "@/types/user";
 import { cn } from "@/lib/utils";
 
@@ -34,16 +33,14 @@ export function UserCard({ user, onEdit }: UserCardProps) {
         </div>
       </div>
       
-      <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={() => onEdit(user)}
-        >
-          <Pencil className="h-4 w-4 mr-2" />
-          Edit Profile
-        </Button>
-      </DialogTrigger>
+      <Button
+        variant="outline"
+        className="w-full"
+        onClick={() => onEdit(user)}
+      >
+        <Pencil className="h-4 w-4 mr-2" />
+        Edit Profile
+      </Button>
     </div>
   );
 }
