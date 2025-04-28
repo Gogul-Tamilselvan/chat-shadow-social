@@ -11,6 +11,7 @@ export interface User {
   online: boolean;
   lastSeen: string;
   isAdmin?: boolean;
+  isSuperUser?: boolean; // Adding superuser flag
   friends?: { [userId: string]: boolean }; // Object of friend IDs
   friendRequests?: { 
     [userId: string]: {

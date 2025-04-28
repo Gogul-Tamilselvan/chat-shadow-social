@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { doc, updateDoc } from "firebase/firestore";
@@ -44,17 +43,15 @@ export function ProfileSetupModal() {
         about: currentUser.about || "",
       });
       
-      // Check if required fields are missing
+      // Check if required fields are missing - only check once when the component mounts
       const isProfileIncomplete = 
         !currentUser.age || 
         !currentUser.gender || 
         !currentUser.about;
       
-      if (isProfileIncomplete) {
-        setIsOpen(true);
-      }
+      setIsOpen(isProfileIncomplete);
     }
-  }, [currentUser]);
+  }, [currentUser?.id]); // Only re-run when user ID changes (i.e., on login)
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
