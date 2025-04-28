@@ -5,13 +5,15 @@ import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { format } from "date-fns";
 
-interface ChatMessageProps {
+export interface ChatMessageProps {
   message: Message;
+  isMine?: boolean; // Add isMine as an optional prop
 }
 
-export function ChatMessage({ message }: ChatMessageProps) {
+export function ChatMessage({ message, isMine }: ChatMessageProps) {
   const { currentUser } = useAuth();
-  const isOwnMessage = currentUser && message.senderId === currentUser.id;
+  // Use provided isMine prop or calculate it if not provided
+  const isOwnMessage = isMine !== undefined ? isMine : (currentUser && message.senderId === currentUser.id);
 
   return (
     <div
