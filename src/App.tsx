@@ -13,7 +13,7 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Chat from "./pages/Chat";
 import AdminDashboard from "./pages/AdminDashboard";
-import SuperUserDashboard from "./pages/SuperUserDashboard";
+import SuperAdminDashboard from "./pages/SuperAdminDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -104,7 +104,7 @@ const AppWithProviders = () => {
                   path="/superadmin" 
                   element={
                     <SuperUserRoute>
-                      <SuperUserDashboard />
+                      <SuperAdminDashboard />
                     </SuperUserRoute>
                   } 
                 />

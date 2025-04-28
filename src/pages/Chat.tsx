@@ -1,114 +1,175 @@
 
-import { useEffect, useRef } from "react";
-import { useChat } from "@/contexts/ChatContext";
-import { useAuth } from "@/contexts/AuthContext";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { Shield, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ChatMessage } from "@/components/ChatMessage";
-import { MessageInput } from "@/components/MessageInput";
 import { RoomList } from "@/components/RoomList";
 import { UserList } from "@/components/UserList";
 import { Separator } from "@/components/ui/separator";
-import { SidebarProvider, Sidebar, SidebarContent, SidebarTrigger } from "@/components/ui/sidebar";
-import { LogOut, Settings } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { MessageInput } from "@/components/MessageInput";
+import { useChat } from "@/contexts/ChatContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/contexts/AuthContext";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { ChatMessage } from "@/components/ChatMessage";
+import { FriendRequests } from "@/components/FriendRequests";
+import { ProfileSetupModal } from "@/components/ProfileSetupModal";
 
 export default function Chat() {
-  const { currentUser, logout, isAdmin } = useAuth();
-  const { currentRoom, messages, privateChats, selectedUser } = useChat();
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const { currentUser, isAdmin, logout } = useAuth();
+  const { 
+    currentRoom, 
+    selectedUser, 
+    messages, 
+    privateChats, 
+    sendMessage 
+  } = useChat();
 
-  useEffect(() => {
-    // Scroll to bottom whenever messages change
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, selectedUser && privateChats[selectedUser.id]]);
+  const [inputMessage, setInputMessage] = useState("");
 
-  const handleLogout = async () => {
-    await logout();
-    navigate("/login");
-  };
-
-  const handleAdminDashboard = () => {
-    navigate("/admin");
-  };
-
-  // Determine which messages to display
+  // Get the right messages to display
   const displayMessages = selectedUser 
-    ? (privateChats[selectedUser.id] || [])
+    ? privateChats[selectedUser.id] || [] 
     : messages;
 
+  // Handler for sending messages
+  const handleSendMessage = () => {
+    if (inputMessage.trim()) {
+      if (selectedUser) {
+        sendMessage(inputMessage, undefined, selectedUser.id);
+      } else if (currentRoom) {
+        sendMessage(inputMessage, currentRoom.id);
+      }
+      setInputMessage("");
+    }
+  };
+
   return (
-    <SidebarProvider>
-      <div className="flex h-screen bg-background text-foreground">
-        <Sidebar className="w-64 border-r">
-          <div className="p-4 border-b flex items-center justify-between">
-            <div className="flex items-center gap-2">
+    <div className="flex h-screen">
+      {/* Profile setup modal */}
+      <ProfileSetupModal />
+      
+      {/* Sidebar */}
+      <div className="w-64 bg-muted/40 border-r flex flex-col h-full">
+        {/* User profile section */}
+        <div className="p-4 border-b">
+          {currentUser && (
+            <div className="flex items-center space-x-3">
               <Avatar>
-                <AvatarImage src={currentUser?.photoURL || ""} />
-                <AvatarFallback>{currentUser?.displayName?.charAt(0) || "?"}</AvatarFallback>
+                <AvatarImage src={currentUser.photoURL || ""} />
+                <AvatarFallback>{currentUser.displayName?.[0]}</AvatarFallback>
               </Avatar>
-              <div className="text-sm font-medium">{currentUser?.displayName}</div>
-            </div>
-            <div className="flex items-center gap-1">
-              {isAdmin && (
-                <Button size="icon" variant="ghost" onClick={handleAdminDashboard}>
-                  <Settings className="h-4 w-4" />
-                </Button>
-              )}
-              <Button size="icon" variant="ghost" onClick={handleLogout}>
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-          <SidebarContent>
-            <RoomList />
-            <Separator className="my-2" />
-            <UserList />
-          </SidebarContent>
-        </Sidebar>
-
-        <div className="flex-1 flex flex-col">
-          <div className="border-b bg-card p-4 flex items-center justify-between">
-            <div className="flex items-center">
-              <SidebarTrigger />
-              <div className="ml-2 font-medium">
-                {selectedUser ? selectedUser.displayName : (currentRoom?.name || "Select a chat")}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">
+                  {currentUser.displayName}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {currentUser.email}
+                </p>
               </div>
             </div>
-            {currentRoom && (
-              <div className="text-xs text-muted-foreground">
-                {currentRoom.description}
-              </div>
-            )}
-          </div>
-
-          <ScrollArea className="flex-1 p-4">
-            {displayMessages.length > 0 ? (
-              <div>
-                {displayMessages.map((message) => (
-                  <ChatMessage key={message.id} message={message} />
-                ))}
-                <div ref={messagesEndRef} />
-              </div>
-            ) : (
-              <div className="h-full flex items-center justify-center text-muted-foreground">
-                {currentRoom || selectedUser 
-                  ? "No messages yet. Send one to get started!" 
-                  : "Select a room or user to start chatting"}
-              </div>
-            )}
-          </ScrollArea>
-
-          {(currentRoom || selectedUser) && (
-            <MessageInput 
-              roomId={currentRoom?.id} 
-              receiverId={selectedUser?.id}
-            />
           )}
+          
+          <div className="flex mt-4 gap-2">
+            {isAdmin && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="flex-1"
+                onClick={() => navigate("/admin")}
+              >
+                <Shield className="h-4 w-4 mr-1" />
+                Admin
+              </Button>
+            )}
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="flex-1"
+              onClick={() => navigate("/profile")}
+            >
+              <Settings className="h-4 w-4 mr-1" />
+              Profile
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="flex-1"
+              onClick={() => logout()}
+            >
+              Logout
+            </Button>
+          </div>
+        </div>
+        
+        {/* Friend requests section */}
+        <div className="px-3 py-2">
+          <FriendRequests />
+        </div>
+        
+        {/* Chat rooms section */}
+        <RoomList />
+        
+        <Separator />
+        
+        {/* Direct messages section */}
+        <UserList />
+      </div>
+      
+      {/* Main chat area */}
+      <div className="flex-1 flex flex-col h-full">
+        {/* Chat header */}
+        <div className="p-4 border-b flex items-center">
+          {currentRoom ? (
+            <>
+              <div className="mr-2 text-2xl">#</div>
+              <div>
+                <h2 className="font-semibold">{currentRoom.name}</h2>
+                <p className="text-xs text-muted-foreground">
+                  {currentRoom.description}
+                </p>
+              </div>
+            </>
+          ) : selectedUser ? (
+            <>
+              <Avatar className="mr-2 h-8 w-8">
+                <AvatarImage src={selectedUser.photoURL || ""} />
+                <AvatarFallback>{selectedUser.displayName?.[0]}</AvatarFallback>
+              </Avatar>
+              <div>
+                <h2 className="font-semibold">{selectedUser.displayName}</h2>
+                <p className="text-xs text-muted-foreground">
+                  {selectedUser.online ? "Online" : `Last seen: ${new Date(selectedUser.lastSeen).toLocaleString()}`}
+                </p>
+              </div>
+            </>
+          ) : null}
+        </div>
+        
+        {/* Messages */}
+        <ScrollArea className="flex-1 p-4">
+          <div className="space-y-4">
+            {displayMessages.map((message) => (
+              <ChatMessage 
+                key={message.id} 
+                message={message} 
+                isMine={currentUser?.id === message.senderId} 
+              />
+            ))}
+          </div>
+        </ScrollArea>
+        
+        {/* Message input */}
+        <div className="p-4 border-t">
+          <MessageInput
+            value={inputMessage}
+            onChange={(e) => setInputMessage(e.target.value)}
+            onSubmit={handleSendMessage}
+            disabled={!currentRoom && !selectedUser}
+          />
         </div>
       </div>
-    </SidebarProvider>
+    </div>
   );
 }

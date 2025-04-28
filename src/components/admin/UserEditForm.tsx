@@ -32,6 +32,8 @@ export function UserEditForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
+      <h2 className="text-lg font-semibold mb-4">Edit Profile Information</h2>
+      
       <div className="space-y-2">
         <Label>Profile Picture</Label>
         <div className="flex items-center space-x-4">
@@ -48,29 +50,32 @@ export function UserEditForm({
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="name">Name</Label>
+        <Label htmlFor="name" className="required">Name</Label>
         <Input
           id="name"
           value={user.displayName || ''}
           onChange={(e) => onUserChange({ displayName: e.target.value })}
+          required
         />
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="age">Age</Label>
+        <Label htmlFor="age" className="required">Age</Label>
         <Input
           id="age"
           type="number"
           value={user.age || ''}
           onChange={(e) => onUserChange({ age: parseInt(e.target.value) })}
+          required
         />
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="gender">Gender</Label>
+        <Label htmlFor="gender" className="required">Gender</Label>
         <Select
           value={user.gender}
           onValueChange={(value) => onUserChange({ gender: value })}
+          required
         >
           <SelectTrigger>
             <SelectValue placeholder="Select gender" />
@@ -84,11 +89,13 @@ export function UserEditForm({
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="about">About</Label>
+        <Label htmlFor="about" className="required">About</Label>
         <Textarea
           id="about"
           value={user.about || ''}
           onChange={(e) => onUserChange({ about: e.target.value })}
+          placeholder="Tell us a bit about yourself"
+          required
         />
       </div>
       

@@ -11,4 +11,11 @@ export interface User {
   online: boolean;
   lastSeen: string;
   isAdmin?: boolean;
+  friends?: { [userId: string]: boolean }; // Object of friend IDs
+  friendRequests?: { 
+    [userId: string]: {
+      status: 'pending' | 'accepted' | 'rejected';
+      timestamp: string;
+    }
+  };
 }

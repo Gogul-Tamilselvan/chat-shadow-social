@@ -1,8 +1,8 @@
+
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { ref, onValue, push, set, remove, get, query, orderByChild, equalTo } from "firebase/database";
+import { ref, onValue, push, set, remove, get, query, orderByChild, equalTo, update } from "firebase/database";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
-import { User } from "@/types/user";
 
 // Types
 export interface Room {
@@ -27,6 +27,9 @@ export interface Message {
 
 // Re-export User from our types with the correct syntax
 export type { User } from "@/types/user";
+
+// Import User type directly for usage inside this file
+import type { User } from "@/types/user";
 
 interface ChatContextType {
   rooms: Room[];
@@ -216,17 +219,19 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     if (snapshot.exists()) {
       const roomsData = snapshot.val();
       
-      // Update all rooms to not be default
-      const updates: any = {};
+      // Create updates object
+      const updates: Record<string, any> = {};
+      
+      // Set all rooms to not default
       Object.keys(roomsData).forEach((id) => {
         updates[`${id}/isDefault`] = false;
       });
       
-      // Set the selected room as default
+      // Set selected room to default
       updates[`${roomId}/isDefault`] = true;
       
-      // Apply all updates atomically
-      await set(roomsRef, { ...roomsData, ...updates });
+      // Update the database with all changes atomically
+      await update(roomsRef, updates);
     }
   };
 
@@ -242,7 +247,10 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     
     // Delete room and all its messages
     await remove(roomRef);
-    await remove(ref(db, `messages/rooms/${roomId}`));
+    
+    // Also remove the messages for this room
+    const messagesRef = ref(db, `messages/rooms/${roomId}`);
+    await remove(messagesRef);
     
     // If current room is deleted, set to default room
     if (currentRoom?.id === roomId) {
