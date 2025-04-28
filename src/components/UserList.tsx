@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import { Search, UserPlus, MessageSquare } from "lucide-react";
+import { Search, UserPlus, MessageSquare, Wifi, WifiOff } from "lucide-react";
 import { checkAreFriends, checkFriendRequestExists, sendFriendRequest } from "@/lib/friendRequests";
 import { useToast } from "@/hooks/use-toast";
 import { getFriendsList } from "@/lib/friendRequests";
@@ -146,10 +146,11 @@ export function UserList() {
                     </Avatar>
                     <span className="truncate">{user.displayName}</span>
                     
-                    <span className={cn(
-                      "ml-auto h-2 w-2 rounded-full",
-                      user.online ? "bg-green-500" : "bg-muted-foreground"
-                    )} />
+                    {user.online ? (
+                      <Wifi className="ml-auto h-4 w-4 text-green-500" />
+                    ) : (
+                      <WifiOff className="ml-auto h-4 w-4 text-gray-400" />
+                    )}
                   </Button>
                   
                   {!isFriend && !isPending && (

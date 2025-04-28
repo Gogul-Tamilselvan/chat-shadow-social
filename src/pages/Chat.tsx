@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -11,8 +12,10 @@ import { ChatMessage } from "@/components/ChatMessage";
 import { MessageInput } from "@/components/MessageInput";
 import { ProfileSetupModal } from "@/components/ProfileSetupModal";
 import { ProfileEditButton } from "@/components/ProfileEditButton";
-import { LogOut, Menu, Plus, Search, Shield, Users } from "lucide-react";
+import { LogOut, Menu, Plus, Search, Shield, Users, WifiOff, Wifi } from "lucide-react";
 import { NotificationDrawer } from "@/components/NotificationDrawer";
+import { UserList } from "@/components/UserList";
+import { RoomList } from "@/components/RoomList";
 
 const Chat = () => {
   const navigate = useNavigate();
@@ -49,9 +52,9 @@ const Chat = () => {
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newRoomName.trim()) return;
+    if (!newRoomName.trim() || !isAdmin) return;
     
-    await createRoom(newRoomName, "New room created by " + (currentUser?.displayName || "user"));
+    await createRoom(newRoomName, "New room created by " + (currentUser?.displayName || "admin"));
     setNewRoomName("");
   };
 
@@ -144,19 +147,21 @@ const Chat = () => {
               </div>
               
               <TabsContent value="rooms" className="flex flex-col h-full data-[state=active]:flex-1">
-                <div className="p-4 border-b">
-                  <form onSubmit={handleCreateRoom} className="flex gap-2">
-                    <Input
-                      placeholder="New room name"
-                      value={newRoomName}
-                      onChange={(e) => setNewRoomName(e.target.value)}
-                      className="flex-1"
-                    />
-                    <Button type="submit" size="icon" disabled={!newRoomName.trim()}>
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </form>
-                </div>
+                {isAdmin && (
+                  <div className="p-4 border-b">
+                    <form onSubmit={handleCreateRoom} className="flex gap-2">
+                      <Input
+                        placeholder="New room name"
+                        value={newRoomName}
+                        onChange={(e) => setNewRoomName(e.target.value)}
+                        className="flex-1"
+                      />
+                      <Button type="submit" size="icon" disabled={!newRoomName.trim()}>
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </form>
+                  </div>
+                )}
                 
                 <div className="flex-1 overflow-auto p-2">
                   {loadingRooms ? (
@@ -188,35 +193,8 @@ const Chat = () => {
               </TabsContent>
               
               <TabsContent value="users" className="flex flex-col h-full data-[state=active]:flex-1">
-                <div className="flex-1 overflow-auto p-2">
-                  {loadingUsers ? (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-sm text-muted-foreground">Loading users...</p>
-                    </div>
-                  ) : filteredUsers.length === 0 ? (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-sm text-muted-foreground">No users found</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-1">
-                      {filteredUsers.map((user) => (
-                        <Button
-                          key={user.id}
-                          variant={selectedUser?.id === user.id ? "secondary" : "ghost"}
-                          className="w-full justify-start"
-                          onClick={() => {
-                            setSelectedUser(user);
-                            setCurrentRoom(null);
-                          }}
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className={`w-2 h-2 rounded-full ${user.online ? 'bg-green-500' : 'bg-gray-400'}`} />
-                            {user.displayName}
-                          </div>
-                        </Button>
-                      ))}
-                    </div>
-                  )}
+                <div className="flex-1 overflow-auto">
+                  <UserList />
                 </div>
               </TabsContent>
             </Tabs>
@@ -293,19 +271,21 @@ const Chat = () => {
               </div>
               
               <TabsContent value="rooms" className="flex flex-col h-full data-[state=active]:flex-1">
-                <div className="p-4 border-b">
-                  <form onSubmit={handleCreateRoom} className="flex gap-2">
-                    <Input
-                      placeholder="New room name"
-                      value={newRoomName}
-                      onChange={(e) => setNewRoomName(e.target.value)}
-                      className="flex-1"
-                    />
-                    <Button type="submit" size="icon" disabled={!newRoomName.trim()}>
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </form>
-                </div>
+                {isAdmin && (
+                  <div className="p-4 border-b">
+                    <form onSubmit={handleCreateRoom} className="flex gap-2">
+                      <Input
+                        placeholder="New room name"
+                        value={newRoomName}
+                        onChange={(e) => setNewRoomName(e.target.value)}
+                        className="flex-1"
+                      />
+                      <Button type="submit" size="icon" disabled={!newRoomName.trim()}>
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </form>
+                  </div>
+                )}
                 
                 <div className="flex-1 overflow-auto p-2">
                   {loadingRooms ? (
@@ -337,35 +317,8 @@ const Chat = () => {
               </TabsContent>
               
               <TabsContent value="users" className="flex flex-col h-full data-[state=active]:flex-1">
-                <div className="flex-1 overflow-auto p-2">
-                  {loadingUsers ? (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-sm text-muted-foreground">Loading users...</p>
-                    </div>
-                  ) : filteredUsers.length === 0 ? (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-sm text-muted-foreground">No users found</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-1">
-                      {filteredUsers.map((user) => (
-                        <Button
-                          key={user.id}
-                          variant={selectedUser?.id === user.id ? "secondary" : "ghost"}
-                          className="w-full justify-start"
-                          onClick={() => {
-                            setSelectedUser(user);
-                            setCurrentRoom(null);
-                          }}
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className={`w-2 h-2 rounded-full ${user.online ? 'bg-green-500' : 'bg-gray-400'}`} />
-                            {user.displayName}
-                          </div>
-                        </Button>
-                      ))}
-                    </div>
-                  )}
+                <div className="flex-1 overflow-auto">
+                  <UserList />
                 </div>
               </TabsContent>
             </Tabs>
@@ -376,8 +329,19 @@ const Chat = () => {
           {currentRoom || selectedUser ? (
             <>
               <div className="border-b p-4">
-                <h2 className="font-semibold">
-                  {currentRoom ? `#${currentRoom.name}` : `Chat with ${selectedUser?.displayName}`}
+                <h2 className="font-semibold flex items-center gap-2">
+                  {currentRoom ? (
+                    `#${currentRoom.name}`
+                  ) : (
+                    <>
+                      <span>Chat with {selectedUser?.displayName}</span>
+                      {selectedUser?.online ? (
+                        <Wifi className="h-4 w-4 text-green-500" />
+                      ) : (
+                        <WifiOff className="h-4 w-4 text-gray-400" />
+                      )}
+                    </>
+                  )}
                 </h2>
               </div>
               
