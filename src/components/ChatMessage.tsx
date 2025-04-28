@@ -11,7 +11,7 @@ interface ChatMessageProps {
 
 export function ChatMessage({ message }: ChatMessageProps) {
   const { currentUser } = useAuth();
-  const isOwnMessage = message.senderId === currentUser?.uid;
+  const isOwnMessage = currentUser && message.senderId === currentUser.id;
 
   return (
     <div

@@ -1,6 +1,7 @@
 
 import { useState } from "react";
-import { useChat, User } from "@/contexts/ChatContext";
+import { useChat } from "@/contexts/ChatContext";
+import { User } from "@/types/user";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ export function UserList() {
   // Filter out current user and filter by search query if present
   const filteredUsers = users.filter(
     user => 
-      user.id !== currentUser?.uid && 
+      currentUser && user.id !== currentUser.id && 
       (
         !searchQuery || 
         user.displayName?.toLowerCase().includes(searchQuery.toLowerCase())

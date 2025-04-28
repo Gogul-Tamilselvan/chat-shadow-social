@@ -1,8 +1,8 @@
-
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { ref, onValue, push, set, remove, get, query, orderByChild, equalTo } from "firebase/database";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import { User } from "@/types/user";
 
 // Types
 export interface Room {
@@ -25,14 +25,8 @@ export interface Message {
   receiverId?: string;
 }
 
-export interface User {
-  id: string;
-  email: string;
-  displayName: string;
-  photoURL: string | null;
-  online: boolean;
-  lastSeen: string;
-}
+// Re-export User from our types
+export { User } from "@/types/user";
 
 interface ChatContextType {
   rooms: Room[];
@@ -164,7 +158,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     if (!currentUser) return;
     
     // Listen for all private messages involving the current user
-    const privateMessagesRef = ref(db, `messages/private/${currentUser.uid}`);
+    const privateMessagesRef = ref(db, `messages/private/${currentUser.id}`);
     const unsubscribe = onValue(privateMessagesRef, (snapshot) => {
       if (!snapshot.exists()) return;
       
@@ -207,7 +201,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     await set(newRoomRef, {
       name,
       description,
-      createdBy: currentUser.uid,
+      createdBy: currentUser.id,
       createdAt: new Date().toISOString(),
       isDefault: false
     });
@@ -263,7 +257,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     const timestamp = new Date().toISOString();
     const messageData = {
       text,
-      senderId: currentUser.uid,
+      senderId: currentUser.id,
       senderName: currentUser.displayName || "Anonymous",
       senderPhotoURL: currentUser.photoURL,
       timestamp
@@ -275,14 +269,14 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       await push(messageRef, messageData);
     } else if (receiverId) {
       // Send private message - store for both sender and receiver
-      const senderRef = ref(db, `messages/private/${currentUser.uid}/${receiverId}`);
-      const receiverRef = ref(db, `messages/private/${receiverId}/${currentUser.uid}`);
+      const senderRef = ref(db, `messages/private/${currentUser.id}/${receiverId}`);
+      const receiverRef = ref(db, `messages/private/${receiverId}/${currentUser.id}`);
       
       const newMessageRef = push(senderRef);
       const messageId = newMessageRef.key;
       
       await set(newMessageRef, messageData);
-      await set(ref(db, `messages/private/${receiverId}/${currentUser.uid}/${messageId}`), messageData);
+      await set(ref(db, `messages/private/${receiverId}/${currentUser.id}/${messageId}`), messageData);
     }
   };
 

@@ -1,3 +1,4 @@
+
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { 
   User as FirebaseUser,
@@ -15,7 +16,7 @@ import {
   onSnapshot,
   serverTimestamp 
 } from "firebase/firestore";
-import { auth, firestore, googleProvider } from "@/lib/firebase";
+import { auth, firestore, googleProvider, signInWithPopup } from "@/lib/firebase";
 import { useToast } from "@/components/ui/use-toast";
 import { User } from "@/types/user";
 
@@ -55,7 +56,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    const unsubscribe = onSnapshot(doc(firestore, `users/${currentUser.uid}`), (doc) => {
+    const unsubscribe = onSnapshot(doc(firestore, `users/${currentUser.id}`), (doc) => {
       const userData = doc.data();
       setIsAdmin(userData?.isAdmin || false);
       setIsSuperUser(userData?.isSuperUser || false);
@@ -68,7 +69,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!currentUser) return;
 
-    const userRef = doc(firestore, `users/${currentUser.uid}`);
+    const userRef = doc(firestore, `users/${currentUser.id}`);
     
     // Set user to online
     updateDoc(userRef, {
@@ -99,22 +100,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       await updateProfile(result.user, { displayName: username });
 
       // Create user document in Firestore
-      await setDoc(doc(firestore, `users/${result.user.uid}`), {
-        email: result.user.email,
+      const userData: Omit<User, 'id'> = {
+        email: result.user.email || "",
         displayName: username,
-        photoURL: result.user.photoURL,
+        photoURL: result.user.photoURL || "",
         online: true,
-        lastSeen: serverTimestamp(),
+        lastSeen: new Date().toISOString(),
         isAdmin: false,
-        isSuperUser: false
-      });
+      };
+
+      await setDoc(doc(firestore, `users/${result.user.uid}`), userData);
 
       toast({
         title: "Account created successfully",
         description: `Welcome, ${username}!`,
       });
       
-      return result.user;
+      // Return a properly formatted User object
+      const newUser: User = {
+        id: result.user.uid,
+        ...userData
+      };
+      
+      return newUser;
     } catch (error: any) {
       console.error("Signup error:", error);
       toast({
@@ -131,17 +139,38 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const result = await signInWithEmailAndPassword(auth, email, password);
       
-      // Update online status and last seen
-      await updateDoc(doc(firestore, `users/${result.user.uid}`), {
-        online: true,
-        lastSeen: serverTimestamp()
-      });
-
-      toast({
-        title: "Login successful",
-        description: `Welcome back, ${result.user.displayName || "User"}!`,
-      });
-      return result.user;
+      // Fetch user data from firestore
+      const userDoc = await getDoc(doc(firestore, `users/${result.user.uid}`));
+      
+      if (userDoc.exists()) {
+        // Update online status and last seen
+        await updateDoc(doc(firestore, `users/${result.user.uid}`), {
+          online: true,
+          lastSeen: serverTimestamp()
+        });
+        
+        const userData = userDoc.data() as Omit<User, 'id'>;
+        
+        // Return a properly formatted User object
+        const user: User = {
+          id: result.user.uid,
+          ...userData
+        };
+        
+        toast({
+          title: "Login successful",
+          description: `Welcome back, ${user.displayName || "User"}!`,
+        });
+        
+        return user;
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Login failed",
+          description: "User data not found",
+        });
+        return null;
+      }
     } catch (error: any) {
       console.error("Login error:", error);
       toast({
@@ -158,22 +187,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const result = await signInWithPopup(auth, googleProvider);
       
-      // Check if user exists, if not create profile
-      await setDoc(doc(firestore, `users/${result.user.uid}`), {
-        email: result.user.email,
-        displayName: result.user.displayName,
-        photoURL: result.user.photoURL,
+      // Check if user exists in firestore
+      const userDocRef = doc(firestore, `users/${result.user.uid}`);
+      const userDoc = await getDoc(userDocRef);
+      
+      const userData: Omit<User, 'id'> = {
+        email: result.user.email || "",
+        displayName: result.user.displayName || "",
+        photoURL: result.user.photoURL || "",
         online: true,
-        lastSeen: serverTimestamp(),
+        lastSeen: new Date().toISOString(),
         isAdmin: false,
-        isSuperUser: false
-      });
+      };
+      
+      // Create or update user document
+      if (!userDoc.exists()) {
+        await setDoc(userDocRef, userData);
+      } else {
+        await updateDoc(userDocRef, {
+          online: true,
+          lastSeen: serverTimestamp()
+        });
+      }
+      
+      // Return a properly formatted User object
+      const user: User = {
+        id: result.user.uid,
+        ...userData
+      };
       
       toast({
         title: "Google login successful",
-        description: `Welcome, ${result.user.displayName || "User"}!`,
+        description: `Welcome, ${user.displayName || "User"}!`,
       });
-      return result.user;
+      
+      return user;
     } catch (error: any) {
       console.error("Google sign in error:", error);
       toast({
@@ -190,7 +238,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       if (currentUser) {
         // Update online status before signing out
-        await updateDoc(doc(firestore, `users/${currentUser.uid}`), {
+        await updateDoc(doc(firestore, `users/${currentUser.id}`), {
           online: false,
           lastSeen: serverTimestamp()
         });
@@ -209,6 +257,60 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
     }
   };
+
+  // Listen to auth state changes
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        const userDocRef = doc(firestore, `users/${firebaseUser.uid}`);
+        const userDoc = await getDoc(userDocRef);
+        
+        if (userDoc.exists()) {
+          const userData = userDoc.data();
+          const user: User = {
+            id: firebaseUser.uid,
+            displayName: userData.displayName || firebaseUser.displayName || "",
+            email: userData.email || firebaseUser.email || "",
+            photoURL: userData.photoURL || firebaseUser.photoURL || "",
+            online: true,
+            lastSeen: userData.lastSeen || new Date().toISOString(),
+            isAdmin: userData.isAdmin || false,
+            age: userData.age,
+            about: userData.about,
+            gender: userData.gender,
+          };
+          setCurrentUser(user);
+          setIsAdmin(userData.isAdmin || false);
+          setIsSuperUser(userData.isSuperUser || false);
+        } else {
+          // Create user document if it doesn't exist
+          const userData: Omit<User, 'id'> = {
+            email: firebaseUser.email || "",
+            displayName: firebaseUser.displayName || "",
+            photoURL: firebaseUser.photoURL || "",
+            online: true,
+            lastSeen: new Date().toISOString(),
+            isAdmin: false,
+          };
+          
+          await setDoc(userDocRef, userData);
+          
+          const user: User = {
+            id: firebaseUser.uid,
+            ...userData
+          };
+          
+          setCurrentUser(user);
+        }
+      } else {
+        setCurrentUser(null);
+      }
+      
+      setIsLoading(false);
+    });
+    
+    return () => unsubscribe();
+  }, []);
 
   const value: AuthContextType = {
     currentUser,

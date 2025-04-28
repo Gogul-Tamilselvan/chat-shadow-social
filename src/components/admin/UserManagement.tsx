@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { collection, query, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import { firestore } from "@/lib/firebase";
@@ -55,6 +56,27 @@ export function UserManagement() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Add the missing handleProfilePicChange function
+  const handleProfilePicChange = async (userId: string, photoURL: string) => {
+    try {
+      await updateDoc(doc(firestore, `users/${userId}`), {
+        photoURL
+      });
+      
+      toast({
+        title: "Success",
+        description: "Profile picture updated successfully",
+      });
+    } catch (error) {
+      console.error('Error updating profile picture:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to update profile picture",
+      });
     }
   };
 
