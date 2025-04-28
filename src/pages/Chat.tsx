@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -18,23 +19,25 @@ const Chat = () => {
   const { currentUser, logout, isAdmin, isSuperUser } = useAuth();
   const { 
     rooms, 
-    activeRoom, 
-    setActiveRoom, 
+    currentRoom, 
+    setCurrentRoom, 
     messages, 
-    createRoom, 
-    loadingRooms, 
-    loadingMessages,
-    users,
-    loadingUsers,
-    directMessages,
-    setActiveDirectChat,
-    activeDirectChat
+    createRoom,
+    privateChats,
+    selectedUser,
+    setSelectedUser,
+    users
   } = useChat();
   
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [newRoomName, setNewRoomName] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"rooms" | "users">("rooms");
+
+  // Loading states
+  const [loadingRooms, setLoadingRooms] = useState(false);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [loadingUsers, setLoadingUsers] = useState(false);
 
   // Filter rooms and users based on search query
   const filteredRooms = rooms.filter(room => 
@@ -51,7 +54,7 @@ const Chat = () => {
     e.preventDefault();
     if (!newRoomName.trim()) return;
     
-    await createRoom(newRoomName);
+    await createRoom(newRoomName, "New room created by " + (currentUser?.displayName || "user"));
     setNewRoomName("");
   };
 
@@ -64,7 +67,7 @@ const Chat = () => {
   // Close mobile sidebar when selecting a room or user
   useEffect(() => {
     setMobileSidebarOpen(false);
-  }, [activeRoom, activeDirectChat]);
+  }, [currentRoom, selectedUser]);
 
   return (
     <div className="flex h-screen bg-background dark:bg-background">
@@ -173,11 +176,11 @@ const Chat = () => {
                       {filteredRooms.map((room) => (
                         <Button
                           key={room.id}
-                          variant={activeRoom?.id === room.id ? "secondary" : "ghost"}
+                          variant={currentRoom?.id === room.id ? "secondary" : "ghost"}
                           className="w-full justify-start"
                           onClick={() => {
-                            setActiveRoom(room);
-                            setActiveDirectChat(null);
+                            setCurrentRoom(room);
+                            setSelectedUser(null);
                           }}
                         >
                           # {room.name}
@@ -203,11 +206,11 @@ const Chat = () => {
                       {filteredUsers.map((user) => (
                         <Button
                           key={user.id}
-                          variant={activeDirectChat?.id === user.id ? "secondary" : "ghost"}
+                          variant={selectedUser?.id === user.id ? "secondary" : "ghost"}
                           className="w-full justify-start"
                           onClick={() => {
-                            setActiveDirectChat(user);
-                            setActiveRoom(null);
+                            setSelectedUser(user);
+                            setCurrentRoom(null);
                           }}
                         >
                           <div className="flex items-center gap-2">
@@ -321,11 +324,11 @@ const Chat = () => {
                       {filteredRooms.map((room) => (
                         <Button
                           key={room.id}
-                          variant={activeRoom?.id === room.id ? "secondary" : "ghost"}
+                          variant={currentRoom?.id === room.id ? "secondary" : "ghost"}
                           className="w-full justify-start"
                           onClick={() => {
-                            setActiveRoom(room);
-                            setActiveDirectChat(null);
+                            setCurrentRoom(room);
+                            setSelectedUser(null);
                           }}
                         >
                           # {room.name}
@@ -351,11 +354,11 @@ const Chat = () => {
                       {filteredUsers.map((user) => (
                         <Button
                           key={user.id}
-                          variant={activeDirectChat?.id === user.id ? "secondary" : "ghost"}
+                          variant={selectedUser?.id === user.id ? "secondary" : "ghost"}
                           className="w-full justify-start"
                           onClick={() => {
-                            setActiveDirectChat(user);
-                            setActiveRoom(null);
+                            setSelectedUser(user);
+                            setCurrentRoom(null);
                           }}
                         >
                           <div className="flex items-center gap-2">
@@ -373,11 +376,11 @@ const Chat = () => {
         </SheetContent>
         
         <main className="flex-1 flex flex-col">
-          {activeRoom || activeDirectChat ? (
+          {currentRoom || selectedUser ? (
             <>
               <div className="border-b p-4">
                 <h2 className="font-semibold">
-                  {activeRoom ? `#${activeRoom.name}` : `Chat with ${activeDirectChat?.displayName}`}
+                  {currentRoom ? `#${currentRoom.name}` : `Chat with ${selectedUser?.displayName}`}
                 </h2>
               </div>
               
@@ -392,14 +395,17 @@ const Chat = () => {
                   </div>
                 ) : (
                   messages.map((message) => (
-                    <ChatMessage key={message.id} message={message} />
+                    <ChatMessage 
+                      key={message.id} 
+                      message={message} 
+                    />
                   ))
                 )}
               </div>
               
               <MessageInput 
-                roomId={activeRoom?.id} 
-                receiverId={activeDirectChat?.id} 
+                roomId={currentRoom?.id} 
+                receiverId={selectedUser?.id}
               />
             </>
           ) : (
