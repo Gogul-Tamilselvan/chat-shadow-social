@@ -65,7 +65,7 @@ const SuperUserRoute = ({ children }: { children: React.ReactNode }) => {
   }
   
   if (!isSuperUser) {
-    return <Navigate to="/admin" replace />;
+    return <Navigate to="/chat" replace />;
   }
   
   return <>{children}</>;

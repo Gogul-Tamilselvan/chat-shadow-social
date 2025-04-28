@@ -107,6 +107,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         online: true,
         lastSeen: new Date().toISOString(),
         isAdmin: false,
+        isSuperUser: false, // Default to not a superuser
       };
 
       await setDoc(doc(firestore, `users/${result.user.uid}`), userData);
@@ -154,7 +155,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // Return a properly formatted User object
         const user: User = {
           id: result.user.uid,
-          ...userData
+          ...userData,
+          isSuperUser: userData.isSuperUser || false // Ensure isSuperUser is defined
         };
         
         toast({
@@ -198,6 +200,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         online: true,
         lastSeen: new Date().toISOString(),
         isAdmin: false,
+        isSuperUser: false // Default to not a superuser
       };
       
       // Create or update user document
@@ -213,7 +216,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Return a properly formatted User object
       const user: User = {
         id: result.user.uid,
-        ...userData
+        ...userData,
+        isSuperUser: userDoc.exists() ? userDoc.data().isSuperUser || false : false
       };
       
       toast({
@@ -275,6 +279,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             online: true,
             lastSeen: userData.lastSeen || new Date().toISOString(),
             isAdmin: userData.isAdmin || false,
+            isSuperUser: userData.isSuperUser || false,
             age: userData.age,
             about: userData.about,
             gender: userData.gender,
@@ -291,6 +296,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             online: true,
             lastSeen: new Date().toISOString(),
             isAdmin: false,
+            isSuperUser: false, // Default to not a superuser
           };
           
           await setDoc(userDocRef, userData);

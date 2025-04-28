@@ -44,11 +44,6 @@ const Chat = () => {
   const filteredRooms = rooms.filter(room => 
     room.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
-  
-  const filteredUsers = users.filter(user => 
-    user.id !== currentUser?.id && 
-    user.displayName.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
