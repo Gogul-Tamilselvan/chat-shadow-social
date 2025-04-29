@@ -54,8 +54,12 @@ const Chat = () => {
   };
 
   const handleLogout = async () => {
-    await logout();
-    navigate("/login");
+    try {
+      await logout();
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
   };
 
   useEffect(() => {
@@ -64,138 +68,141 @@ const Chat = () => {
 
   return (
     <div className="flex h-screen bg-background dark:bg-background">
+      {/* Desktop sidebar */}
+      <aside className={cn("pb-12 w-72 border-r bg-card hidden md:block")}>
+        <div className="flex flex-col h-full">
+          <div className="px-4 py-3 flex items-center justify-between border-b">
+            <h2 className="text-lg font-semibold">ChatApp</h2>
+            <div className="flex gap-2">
+              <NotificationDrawer />
+              {currentUser && isAdmin && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate("/admin")}
+                  className="flex items-center gap-1"
+                >
+                  <Shield className="h-4 w-4" />
+                  <span className="hidden sm:inline">Admin</span>
+                </Button>
+              )}
+              {currentUser && isSuperUser && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate("/superadmin")}
+                  className="flex items-center gap-1"
+                >
+                  <Shield className="h-4 w-4" />
+                  <span className="hidden sm:inline">Super</span>
+                </Button>
+              )}
+              <ProfileEditButton />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                className="flex items-center gap-1"
+              >
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Logout</span>
+              </Button>
+            </div>
+          </div>
+          
+          <div className="p-4">
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search..."
+                className="pl-8"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+          </div>
+          
+          <Tabs 
+            defaultValue="rooms" 
+            value={activeTab}
+            onValueChange={(value) => setActiveTab(value as "rooms" | "users")}
+            className="flex-1 overflow-hidden"
+          >
+            <div className="px-4">
+              <TabsList className="w-full">
+                <TabsTrigger value="rooms" className="flex-1">
+                  Rooms
+                </TabsTrigger>
+                <TabsTrigger value="users" className="flex-1">
+                  Users
+                </TabsTrigger>
+              </TabsList>
+            </div>
+            
+            <TabsContent value="rooms" className="flex flex-col h-full data-[state=active]:flex-1">
+              {isAdmin && (
+                <div className="p-4 border-b">
+                  <form onSubmit={handleCreateRoom} className="flex gap-2">
+                    <Input
+                      placeholder="New room name"
+                      value={newRoomName}
+                      onChange={(e) => setNewRoomName(e.target.value)}
+                      className="flex-1"
+                    />
+                    <Button type="submit" size="icon" disabled={!newRoomName.trim()}>
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </form>
+                </div>
+              )}
+              
+              <div className="flex-1 overflow-auto p-2">
+                {loadingRooms ? (
+                  <div className="flex items-center justify-center h-full">
+                    <p className="text-sm text-muted-foreground">Loading rooms...</p>
+                  </div>
+                ) : filteredRooms.length === 0 ? (
+                  <div className="flex items-center justify-center h-full">
+                    <p className="text-sm text-muted-foreground">No rooms found</p>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {filteredRooms.map((room) => (
+                      <Button
+                        key={room.id}
+                        variant={currentRoom?.id === room.id ? "secondary" : "ghost"}
+                        className="w-full justify-start"
+                        onClick={() => {
+                          setCurrentRoom(room);
+                          setSelectedUser(null);
+                        }}
+                      >
+                        # {room.name}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="users" className="flex flex-col h-full data-[state=active]:flex-1">
+              <div className="flex-1 overflow-auto">
+                <UserList />
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </aside>
+      
+      {/* Mobile sidebar trigger */}
       <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-        <SheetTrigger asChild className="absolute top-4 left-4 md:hidden">
+        <SheetTrigger asChild className="absolute top-4 left-4 md:hidden z-10">
           <Button variant="outline" size="icon">
             <Menu className="h-5 w-5" />
           </Button>
         </SheetTrigger>
         
-        <aside className={cn("pb-12 w-72 border-r bg-card hidden md:block")}>
-          <div className="flex flex-col h-full">
-            <div className="px-4 py-3 flex items-center justify-between border-b">
-              <h2 className="text-lg font-semibold">ChatApp</h2>
-              <div className="flex gap-2">
-                <NotificationDrawer />
-                {currentUser && isAdmin && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => navigate("/admin")}
-                    className="flex items-center gap-1"
-                  >
-                    <Shield className="h-4 w-4" />
-                    <span className="hidden sm:inline">Admin</span>
-                  </Button>
-                )}
-                {currentUser && isSuperUser && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => navigate("/superadmin")}
-                    className="flex items-center gap-1"
-                  >
-                    <Shield className="h-4 w-4" />
-                    <span className="hidden sm:inline">Super Admin</span>
-                  </Button>
-                )}
-                <ProfileEditButton />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleLogout}
-                  className="flex items-center gap-1"
-                >
-                  <LogOut className="h-4 w-4" />
-                  <span className="hidden sm:inline">Logout</span>
-                </Button>
-              </div>
-            </div>
-            
-            <div className="p-4">
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search..."
-                  className="pl-8"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-            </div>
-            
-            <Tabs 
-              defaultValue="rooms" 
-              value={activeTab}
-              onValueChange={(value) => setActiveTab(value as "rooms" | "users")}
-              className="flex-1 overflow-hidden"
-            >
-              <div className="px-4">
-                <TabsList className="w-full">
-                  <TabsTrigger value="rooms" className="flex-1">
-                    Rooms
-                  </TabsTrigger>
-                  <TabsTrigger value="users" className="flex-1">
-                    Users
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-              
-              <TabsContent value="rooms" className="flex flex-col h-full data-[state=active]:flex-1">
-                {isAdmin && (
-                  <div className="p-4 border-b">
-                    <form onSubmit={handleCreateRoom} className="flex gap-2">
-                      <Input
-                        placeholder="New room name"
-                        value={newRoomName}
-                        onChange={(e) => setNewRoomName(e.target.value)}
-                        className="flex-1"
-                      />
-                      <Button type="submit" size="icon" disabled={!newRoomName.trim()}>
-                        <Plus className="h-4 w-4" />
-                      </Button>
-                    </form>
-                  </div>
-                )}
-                
-                <div className="flex-1 overflow-auto p-2">
-                  {loadingRooms ? (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-sm text-muted-foreground">Loading rooms...</p>
-                    </div>
-                  ) : filteredRooms.length === 0 ? (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-sm text-muted-foreground">No rooms found</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-1">
-                      {filteredRooms.map((room) => (
-                        <Button
-                          key={room.id}
-                          variant={currentRoom?.id === room.id ? "secondary" : "ghost"}
-                          className="w-full justify-start"
-                          onClick={() => {
-                            setCurrentRoom(room);
-                            setSelectedUser(null);
-                          }}
-                        >
-                          # {room.name}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </TabsContent>
-              
-              <TabsContent value="users" className="flex flex-col h-full data-[state=active]:flex-1">
-                <div className="flex-1 overflow-auto">
-                  <UserList />
-                </div>
-              </TabsContent>
-            </Tabs>
-          </div>
-        </aside>
-        
+        {/* Mobile sidebar content */}
         <SheetContent side="left" className="p-0">
           <div className="flex flex-col h-full">
             <div className="px-4 py-3 flex items-center justify-between border-b">
@@ -320,7 +327,11 @@ const Chat = () => {
           </div>
         </SheetContent>
         
-        <main className="flex-1 flex flex-col">
+        {/* Main content area */}
+        <main className="flex-1 flex flex-col md:ml-72">
+          {/* Fixed navigation bar to prevent mixing with room name */}
+          <div className="md:hidden h-14"></div>
+          
           {currentRoom || selectedUser ? (
             <>
               <div className="border-b p-4">
