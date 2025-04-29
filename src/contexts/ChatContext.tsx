@@ -1,8 +1,9 @@
-
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { ref, onValue, push, set, remove, get, query, orderByChild, equalTo, update } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, onValue, push, set, remove, get, update } from "firebase/database";
+import { db, firestore } from "@/lib/firebase";
+import { getDocs, collection } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
+import type { User } from "@/types/user";
 
 // Types
 export interface Room {
@@ -24,12 +25,6 @@ export interface Message {
   roomId?: string;
   receiverId?: string;
 }
-
-// Re-export User from our types with the correct syntax
-export type { User } from "@/types/user";
-
-// Import User type directly for usage inside this file
-import type { User } from "@/types/user";
 
 interface ChatContextType {
   rooms: Room[];
@@ -72,217 +67,174 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     const roomsRef = ref(db, "rooms");
     const unsubscribe = onValue(roomsRef, (snapshot) => {
       if (!snapshot.exists()) return;
-      
+
       const roomsData = snapshot.val();
       const roomsList: Room[] = [];
       let defaultRoomData: Room | null = null;
-      
+
       Object.keys(roomsData).forEach((roomId) => {
         const room = {
           id: roomId,
-          ...roomsData[roomId]
+          ...roomsData[roomId],
         };
-        
         roomsList.push(room);
         if (room.isDefault) {
           defaultRoomData = room;
         }
       });
-      
+
       setRooms(roomsList);
       setDefaultRoom(defaultRoomData);
-      
-      // If no current room is selected, and there's a default room, set it as current
+
       if (!currentRoom && defaultRoomData) {
         setCurrentRoom(defaultRoomData);
       }
     });
-    
+
     return () => unsubscribe();
   }, [currentRoom]);
 
-  // Load users
+  // 🔁 Load users from Firestore
   useEffect(() => {
-    const usersRef = ref(db, "users");
-    const unsubscribe = onValue(usersRef, (snapshot) => {
-      if (!snapshot.exists()) return;
-      
-      const usersData = snapshot.val();
-      const usersList: User[] = [];
-      
-      Object.keys(usersData).forEach((userId) => {
-        usersList.push({
-          id: userId,
-          ...usersData[userId]
+    const fetchUsers = async () => {
+      try {
+        const snapshot = await getDocs(collection(firestore, "users"));
+        const usersList: User[] = [];
+        snapshot.forEach((doc) => {
+          usersList.push({ id: doc.id, ...doc.data() } as User);
         });
-      });
-      
-      setUsers(usersList);
-    });
-    
-    return () => unsubscribe();
+        setUsers(usersList);
+      } catch (error) {
+        console.error("Error fetching users from Firestore:", error);
+      }
+    };
+
+    fetchUsers();
   }, []);
 
-  // Load room messages
+  // Load messages from room
   useEffect(() => {
     if (!currentRoom) {
       setMessages([]);
       return;
     }
-    
+
     const messagesRef = ref(db, `messages/rooms/${currentRoom.id}`);
     const unsubscribe = onValue(messagesRef, (snapshot) => {
       const messagesList: Message[] = [];
-      
+
       if (snapshot.exists()) {
         const messagesData = snapshot.val();
-        
         Object.keys(messagesData).forEach((messageId) => {
-          messagesList.push({
-            id: messageId,
-            ...messagesData[messageId]
-          });
+          messagesList.push({ id: messageId, ...messagesData[messageId] });
         });
       }
-      
-      // Sort messages by timestamp
-      messagesList.sort((a, b) => 
-        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-      );
-      
+
+      messagesList.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
       setMessages(messagesList);
     });
-    
+
     return () => unsubscribe();
   }, [currentRoom]);
 
   // Load private messages
   useEffect(() => {
     if (!currentUser) return;
-    
-    // Listen for all private messages involving the current user
+
     const privateMessagesRef = ref(db, `messages/private/${currentUser.id}`);
     const unsubscribe = onValue(privateMessagesRef, (snapshot) => {
       if (!snapshot.exists()) return;
-      
+
       const data = snapshot.val();
       const chats: { [userId: string]: Message[] } = {};
-      
-      // Process all users the current user has chatted with
+
       Object.keys(data).forEach((otherUserId) => {
         const messagesData = data[otherUserId];
         const messagesList: Message[] = [];
-        
+
         Object.keys(messagesData).forEach((messageId) => {
-          messagesList.push({
-            id: messageId,
-            ...messagesData[messageId]
-          });
+          messagesList.push({ id: messageId, ...messagesData[messageId] });
         });
-        
-        // Sort messages by timestamp
-        messagesList.sort((a, b) => 
-          new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-        );
-        
+
+        messagesList.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
         chats[otherUserId] = messagesList;
       });
-      
+
       setPrivateChats(chats);
     });
-    
+
     return () => unsubscribe();
   }, [currentUser]);
 
-  // Create a new room
   const createRoom = async (name: string, description: string) => {
     if (!currentUser) return;
-    
+
     const roomsRef = ref(db, "rooms");
     const newRoomRef = push(roomsRef);
-    
+
     await set(newRoomRef, {
       name,
       description,
       createdBy: currentUser.id,
       createdAt: new Date().toISOString(),
-      isDefault: false
+      isDefault: false,
     });
   };
 
-  // Set a room as default
   const setRoomAsDefault = async (roomId: string) => {
-    // First, remove default flag from all rooms
     const roomsRef = ref(db, "rooms");
     const snapshot = await get(roomsRef);
-    
+
     if (snapshot.exists()) {
       const roomsData = snapshot.val();
-      
-      // Create updates object
       const updates: Record<string, any> = {};
-      
-      // Set all rooms to not default
+
       Object.keys(roomsData).forEach((id) => {
         updates[`${id}/isDefault`] = false;
       });
-      
-      // Set selected room to default
+
       updates[`${roomId}/isDefault`] = true;
-      
-      // Update the database with all changes atomically
       await update(roomsRef, updates);
     }
   };
 
-  // Delete a room
   const deleteRoom = async (roomId: string) => {
-    // Can't delete default room
     const roomRef = ref(db, `rooms/${roomId}`);
     const snapshot = await get(roomRef);
-    
+
     if (snapshot.exists() && snapshot.val().isDefault) {
       throw new Error("Cannot delete the default room");
     }
-    
-    // Delete room and all its messages
+
     await remove(roomRef);
-    
-    // Also remove the messages for this room
-    const messagesRef = ref(db, `messages/rooms/${roomId}`);
-    await remove(messagesRef);
-    
-    // If current room is deleted, set to default room
+    await remove(ref(db, `messages/rooms/${roomId}`));
+
     if (currentRoom?.id === roomId) {
       setCurrentRoom(defaultRoom);
     }
   };
 
-  // Send a message
   const sendMessage = async (text: string, roomId?: string, receiverId?: string) => {
     if (!currentUser) return;
-    
+
     const timestamp = new Date().toISOString();
     const messageData = {
       text,
       senderId: currentUser.id,
       senderName: currentUser.displayName || "Anonymous",
       senderPhotoURL: currentUser.photoURL,
-      timestamp
+      timestamp,
     };
 
     if (roomId) {
-      // Send to room
       const messageRef = ref(db, `messages/rooms/${roomId}`);
       await push(messageRef, messageData);
     } else if (receiverId) {
-      // Send private message - store for both sender and receiver
       const senderRef = ref(db, `messages/private/${currentUser.id}/${receiverId}`);
       const receiverRef = ref(db, `messages/private/${receiverId}/${currentUser.id}`);
-      
       const newMessageRef = push(senderRef);
       const messageId = newMessageRef.key;
-      
+
       await set(newMessageRef, messageData);
       await set(ref(db, `messages/private/${receiverId}/${currentUser.id}/${messageId}`), messageData);
     }
@@ -301,12 +253,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     deleteRoom,
     sendMessage,
     setCurrentRoom,
-    setSelectedUser
+    setSelectedUser,
   };
 
-  return (
-    <ChatContext.Provider value={value}>
-      {children}
-    </ChatContext.Provider>
-  );
+  return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 };
