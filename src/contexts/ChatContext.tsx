@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { ref, onValue, push, set, remove, get, update } from "firebase/database";
 import { db, firestore } from "@/lib/firebase";
-import { getDocs, collection } from "firebase/firestore";
+import { getDocs, collection, onSnapshot } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
 import type { User } from "@/types/user";
 
@@ -33,6 +33,8 @@ interface ChatContextType {
   messages: Message[];
   privateChats: { [userId: string]: Message[] };
   users: User[];
+  loadingUsers: boolean;
+  usersError: string | null;
   selectedUser: User | null;
   createRoom: (name: string, description: string) => Promise<void>;
   setRoomAsDefault: (roomId: string) => Promise<void>;
@@ -40,6 +42,7 @@ interface ChatContextType {
   sendMessage: (text: string, roomId?: string, receiverId?: string) => Promise<void>;
   setCurrentRoom: (room: Room | null) => void;
   setSelectedUser: (user: User | null) => void;
+  refreshUsers: () => Promise<void>;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -60,6 +63,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [privateChats, setPrivateChats] = useState<{ [userId: string]: Message[] }>({});
   const [users, setUsers] = useState<User[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState<boolean>(true);
+  const [usersError, setUsersError] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
   // Load rooms
@@ -94,23 +99,72 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, [currentRoom]);
 
-  // 🔁 Load users from Firestore
+  // Improved user fetching with real-time updates
   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const snapshot = await getDocs(collection(firestore, "users"));
-        const usersList: User[] = [];
-        snapshot.forEach((doc) => {
-          usersList.push({ id: doc.id, ...doc.data() } as User);
-        });
-        setUsers(usersList);
-      } catch (error) {
+    setLoadingUsers(true);
+    setUsersError(null);
+    
+    // Setup real-time listener for users collection
+    const unsubscribe = onSnapshot(
+      collection(firestore, "users"),
+      (snapshot) => {
+        try {
+          if (snapshot.empty) {
+            setUsers([]);
+            setLoadingUsers(false);
+            return;
+          }
+          
+          const usersList: User[] = [];
+          snapshot.forEach((doc) => {
+            usersList.push({ id: doc.id, ...doc.data() } as User);
+          });
+          
+          setUsers(usersList);
+          setLoadingUsers(false);
+        } catch (error) {
+          console.error("Error processing users data:", error);
+          setUsersError("Error loading users. Please try again.");
+          setLoadingUsers(false);
+        }
+      },
+      (error) => {
         console.error("Error fetching users from Firestore:", error);
+        setUsersError("Failed to load users: " + error.message);
+        setLoadingUsers(false);
       }
-    };
+    );
 
-    fetchUsers();
+    return () => unsubscribe();
   }, []);
+
+  // Function to manually refresh users
+  const refreshUsers = async () => {
+    setLoadingUsers(true);
+    setUsersError(null);
+    
+    try {
+      const snapshot = await getDocs(collection(firestore, "users"));
+      
+      if (snapshot.empty) {
+        setUsers([]);
+        setLoadingUsers(false);
+        return;
+      }
+      
+      const usersList: User[] = [];
+      snapshot.forEach((doc) => {
+        usersList.push({ id: doc.id, ...doc.data() } as User);
+      });
+      
+      setUsers(usersList);
+    } catch (error: any) {
+      console.error("Error fetching users from Firestore:", error);
+      setUsersError("Failed to refresh users: " + error.message);
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
 
   // Load messages from room
   useEffect(() => {
@@ -247,6 +301,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     messages,
     privateChats,
     users,
+    loadingUsers,
+    usersError,
     selectedUser,
     createRoom,
     setRoomAsDefault,
@@ -254,6 +310,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     sendMessage,
     setCurrentRoom,
     setSelectedUser,
+    refreshUsers,
   };
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
