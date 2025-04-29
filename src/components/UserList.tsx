@@ -6,6 +6,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { UserListItem } from "./user/UserListItem";
 import { UserSearch } from "./user/UserSearch";
 import { useFriendships } from "@/hooks/useFriendships";
+import { UserListHeader } from "./user/UserListHeader";
+import { UserListEmpty } from "./user/UserListEmpty";
 
 export function UserList() {
   const { users, selectedUser, setSelectedUser, setCurrentRoom } = useChat();
@@ -36,9 +38,7 @@ export function UserList() {
 
   return (
     <div className="px-3 py-2">
-      <h3 className="text-xs font-semibold text-muted-foreground mb-2">
-        Direct Messages
-      </h3>
+      <UserListHeader />
       
       <UserSearch 
         searchQuery={searchQuery}
@@ -61,9 +61,7 @@ export function UserList() {
               />
             ))
           ) : (
-            <div className="text-center py-4 text-muted-foreground text-sm">
-              No users found
-            </div>
+            <UserListEmpty query={searchQuery} />
           )}
         </div>
       </ScrollArea>
