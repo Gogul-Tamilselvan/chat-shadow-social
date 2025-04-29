@@ -105,37 +105,50 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     setUsersError(null);
     
     // Setup real-time listener for users collection
-    const unsubscribe = onSnapshot(
-      collection(firestore, "users"),
-      (snapshot) => {
-        try {
-          if (snapshot.empty) {
-            setUsers([]);
+    try {
+      const unsubscribe = onSnapshot(
+        collection(firestore, "users"),
+        (snapshot) => {
+          try {
+            if (snapshot.empty) {
+              console.log("No users found in Firestore");
+              setUsers([]);
+              setLoadingUsers(false);
+              return;
+            }
+            
+            const usersList: User[] = [];
+            snapshot.forEach((doc) => {
+              const userData = doc.data();
+              usersList.push({ 
+                id: doc.id, 
+                ...userData 
+              } as User);
+            });
+            
+            console.log(`Loaded ${usersList.length} users from Firestore`);
+            setUsers(usersList);
             setLoadingUsers(false);
-            return;
+          } catch (error) {
+            console.error("Error processing users data:", error);
+            setUsersError("Error loading users. Please try again.");
+            setLoadingUsers(false);
           }
-          
-          const usersList: User[] = [];
-          snapshot.forEach((doc) => {
-            usersList.push({ id: doc.id, ...doc.data() } as User);
-          });
-          
-          setUsers(usersList);
-          setLoadingUsers(false);
-        } catch (error) {
-          console.error("Error processing users data:", error);
-          setUsersError("Error loading users. Please try again.");
+        },
+        (error) => {
+          console.error("Firestore listener error:", error);
+          setUsersError("Failed to load users: " + error.message);
           setLoadingUsers(false);
         }
-      },
-      (error) => {
-        console.error("Error fetching users from Firestore:", error);
-        setUsersError("Failed to load users: " + error.message);
-        setLoadingUsers(false);
-      }
-    );
+      );
 
-    return () => unsubscribe();
+      return () => unsubscribe();
+    } catch (error: any) {
+      console.error("Error setting up Firestore listener:", error);
+      setUsersError("Failed to connect to user database");
+      setLoadingUsers(false);
+      return () => {};
+    }
   }, []);
 
   // Function to manually refresh users
@@ -144,9 +157,11 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     setUsersError(null);
     
     try {
+      console.log("Manually refreshing users...");
       const snapshot = await getDocs(collection(firestore, "users"));
       
       if (snapshot.empty) {
+        console.log("No users found during manual refresh");
         setUsers([]);
         setLoadingUsers(false);
         return;
@@ -157,9 +172,10 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         usersList.push({ id: doc.id, ...doc.data() } as User);
       });
       
+      console.log(`Refreshed ${usersList.length} users`);
       setUsers(usersList);
     } catch (error: any) {
-      console.error("Error fetching users from Firestore:", error);
+      console.error("Error manually refreshing users:", error);
       setUsersError("Failed to refresh users: " + error.message);
     } finally {
       setLoadingUsers(false);
