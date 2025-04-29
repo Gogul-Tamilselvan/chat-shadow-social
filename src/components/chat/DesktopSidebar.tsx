@@ -12,6 +12,7 @@ import { SearchInput } from "./SearchInput";
 import { ChatHeader } from "./ChatHeader";
 import { UserList } from "@/components/UserList";
 import { RoomList } from "@/components/RoomList";
+import { NotificationDrawer } from "@/components/NotificationDrawer";
 
 interface DesktopSidebarProps {
   handleLogout: () => void;
@@ -35,7 +36,10 @@ export function DesktopSidebar({ handleLogout }: DesktopSidebarProps) {
   return (
     <aside className={cn("pb-12 w-72 border-r bg-card hidden md:block")}>
       <div className="flex flex-col h-full">
-        <ChatHeader handleLogout={handleLogout} />
+        <div className="flex justify-between items-center p-4 border-b">
+          <ChatHeader handleLogout={handleLogout} />
+          <NotificationDrawer />
+        </div>
         
         <SearchInput 
           searchQuery={searchQuery}

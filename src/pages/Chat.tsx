@@ -7,6 +7,7 @@ import { ProfileSetupModal } from "@/components/ProfileSetupModal";
 import { DesktopSidebar } from "@/components/chat/DesktopSidebar";
 import { MobileSidebar } from "@/components/chat/MobileSidebar";
 import { ChatContent } from "@/components/chat/ChatContent";
+import { NotificationDrawer } from "@/components/NotificationDrawer";
 
 const Chat = () => {
   const navigate = useNavigate();
@@ -38,10 +39,10 @@ const Chat = () => {
 
   return (
     <div className="flex h-screen bg-background dark:bg-background">
-      {/* Desktop sidebar */}
+      {/* Desktop sidebar with both room list and user list */}
       <DesktopSidebar handleLogout={handleLogout} />
       
-      {/* Mobile sidebar */}
+      {/* Mobile sidebar with both room list and user list */}
       <MobileSidebar 
         mobileSidebarOpen={mobileSidebarOpen}
         setMobileSidebarOpen={setMobileSidebarOpen}
@@ -51,7 +52,9 @@ const Chat = () => {
       {/* Main content area */}
       <main className="flex-1 flex flex-col md:ml-72">
         {/* Fixed navigation bar to prevent mixing with room name */}
-        <div className="md:hidden h-14"></div>
+        <div className="md:hidden h-16 flex items-center justify-end px-4 border-b">
+          <NotificationDrawer />
+        </div>
         
         <ChatContent 
           currentRoom={currentRoom}

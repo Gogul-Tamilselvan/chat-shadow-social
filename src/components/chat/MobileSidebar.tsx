@@ -7,11 +7,12 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Menu, Plus, Users } from "lucide-react";
+import { Menu, Plus, Users, MessageSquare } from "lucide-react";
 import { SearchInput } from "./SearchInput";
 import { ChatHeader } from "./ChatHeader";
 import { UserList } from "@/components/UserList";
 import { RoomList } from "@/components/RoomList";
+import { NotificationDrawer } from "@/components/NotificationDrawer";
 
 interface MobileSidebarProps {
   mobileSidebarOpen: boolean;
@@ -48,7 +49,10 @@ export function MobileSidebar({
       
       <SheetContent side="left" className="p-0">
         <div className="flex flex-col h-full">
-          <ChatHeader handleLogout={handleLogout} />
+          <div className="flex justify-between items-center p-4 border-b">
+            <ChatHeader handleLogout={handleLogout} />
+            <NotificationDrawer />
+          </div>
           
           <SearchInput 
             searchQuery={searchQuery}
@@ -64,7 +68,7 @@ export function MobileSidebar({
             <div className="px-4">
               <TabsList className="w-full">
                 <TabsTrigger value="rooms" className="flex-1">
-                  <Users className="h-4 w-4 mr-2" />
+                  <MessageSquare className="h-4 w-4 mr-2" />
                   Rooms
                 </TabsTrigger>
                 <TabsTrigger value="users" className="flex-1">
