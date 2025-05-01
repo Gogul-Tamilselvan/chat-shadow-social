@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Menu, LogOut, Shield, User } from "lucide-react";
+import { Menu, LogOut, Shield, User, MessageSquare } from "lucide-react";
 
 interface HamburgerMenuProps {
   handleLogout: () => void;

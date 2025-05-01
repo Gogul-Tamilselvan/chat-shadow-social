@@ -7,7 +7,7 @@ import { UserSearch } from "./user/UserSearch";
 import { useFriendships } from "@/hooks/useFriendships";
 import { UserListHeader } from "./user/UserListHeader";
 import { UserListEmpty } from "./user/UserListEmpty";
-import { Spinner } from "@/components/ui/spinner"; // Create this component if needed
+import { Spinner } from "@/components/ui/spinner"; // Fixed import
 
 export function UserList() {
   const { 
