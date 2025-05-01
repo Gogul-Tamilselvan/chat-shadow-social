@@ -1,28 +1,27 @@
 
 import React from "react";
-import { useChat } from "@/contexts/ChatContext";
+import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
 
 interface UserListHeaderProps {
-  onRefresh?: () => void;
+  onRefresh?: () => Promise<void>;
 }
 
 export function UserListHeader({ onRefresh }: UserListHeaderProps) {
-  const { loadingUsers } = useChat();
-  
   return (
-    <div className="flex justify-between items-center mb-2">
-      <h2 className="text-lg font-semibold">Users</h2>
+    <div className="flex items-center justify-between mb-4">
+      <h2 className="text-sm font-medium">Users</h2>
       
       {onRefresh && (
-        <button 
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="h-7 w-7"
           onClick={onRefresh}
-          disabled={loadingUsers}
-          className="text-gray-400 hover:text-white p-1 rounded hover:bg-gray-800 transition-colors"
-          title="Refresh users list"
+          title="Refresh users"
         >
-          <RefreshCw className={`h-4 w-4 ${loadingUsers ? 'animate-spin' : ''}`} />
-        </button>
+          <RefreshCw className="h-3.5 w-3.5" />
+        </Button>
       )}
     </div>
   );

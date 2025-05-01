@@ -1,28 +1,24 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useChat } from "@/contexts/ChatContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { UserListItem } from "./user/UserListItem";
 import { UserSearch } from "./user/UserSearch";
-import { useFriendships } from "@/hooks/useFriendships";
 import { UserListHeader } from "./user/UserListHeader";
 import { UserListEmpty } from "./user/UserListEmpty";
 import { Spinner } from "@/components/ui/spinner";
+import { collection, getDocs, onSnapshot } from "firebase/firestore";
+import { firestore } from "@/lib/firebase";
+import { User } from "@/types/user";
 
 export function UserList() {
-  const { 
-    users, 
-    selectedUser, 
-    setSelectedUser, 
-    setCurrentRoom, 
-    loadingUsers, 
-    usersError, 
-    refreshUsers 
-  } = useChat();
-  
+  const { selectedUser, setSelectedUser, setCurrentRoom } = useChat();
   const { currentUser } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
+  const [users, setUsers] = useState<User[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(true);
+  const [usersError, setUsersError] = useState<string | null>(null);
   
   const { 
     friendsList, 
@@ -31,9 +27,99 @@ export function UserList() {
     handleSendFriendRequest 
   } = useFriendships(users);
 
-  console.log("Users in UserList:", users);
-  console.log("Loading state:", loadingUsers);
-  console.log("Error state:", usersError);
+  // Fetch users directly from Firestore
+  useEffect(() => {
+    setLoadingUsers(true);
+    setUsersError(null);
+    
+    try {
+      console.log("Setting up Firestore users listener in UserList");
+      const usersCollection = collection(firestore, "users");
+      
+      const unsubscribe = onSnapshot(
+        usersCollection,
+        (snapshot) => {
+          try {
+            const usersList: User[] = [];
+            
+            snapshot.forEach((doc) => {
+              const userData = doc.data();
+              usersList.push({
+                id: doc.id,
+                displayName: userData.displayName || "Anonymous",
+                email: userData.email || "",
+                photoURL: userData.photoURL || "",
+                online: userData.online || false,
+                lastSeen: userData.lastSeen || new Date().toISOString(),
+                isAdmin: userData.isAdmin || false,
+                isSuperUser: userData.isSuperUser || false,
+                about: userData.about || "",
+                gender: userData.gender || "",
+                age: userData.age
+              } as User);
+            });
+            
+            console.log(`Loaded ${usersList.length} users from Firestore in UserList component`);
+            setUsers(usersList);
+            setLoadingUsers(false);
+          } catch (error) {
+            console.error("Error processing users data:", error);
+            setUsersError("Error loading users. Please try again.");
+            setLoadingUsers(false);
+          }
+        },
+        (error) => {
+          console.error("Firestore listener error:", error);
+          setUsersError("Failed to load users: " + error.message);
+          setLoadingUsers(false);
+        }
+      );
+
+      return () => unsubscribe();
+    } catch (error: any) {
+      console.error("Error setting up Firestore listener:", error);
+      setUsersError("Failed to connect to user database");
+      setLoadingUsers(false);
+      return () => {};
+    }
+  }, []);
+
+  const refreshUsers = async () => {
+    setLoadingUsers(true);
+    setUsersError(null);
+    
+    try {
+      console.log("Manually refreshing users from Firestore...");
+      const usersCollection = collection(firestore, "users");
+      const snapshot = await getDocs(usersCollection);
+      
+      const usersList: User[] = [];
+      snapshot.forEach((doc) => {
+        const userData = doc.data();
+        usersList.push({
+          id: doc.id,
+          displayName: userData.displayName || "Anonymous",
+          email: userData.email || "",
+          photoURL: userData.photoURL || "",
+          online: userData.online || false,
+          lastSeen: userData.lastSeen || new Date().toISOString(),
+          isAdmin: userData.isAdmin || false,
+          isSuperUser: userData.isSuperUser || false,
+          about: userData.about || "",
+          gender: userData.gender || "",
+          age: userData.age
+        } as User);
+      });
+      
+      console.log(`Refreshed ${usersList.length} users from Firestore`);
+      setUsers(usersList);
+    } catch (error: any) {
+      console.error("Error manually refreshing users:", error);
+      setUsersError("Failed to refresh users: " + error.message);
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
   
   // Filter out current user and filter by search query if present
   const filteredUsers = users.filter(
@@ -45,7 +131,7 @@ export function UserList() {
       )
   );
   
-  const handleSelectUser = (user: any) => {
+  const handleSelectUser = (user: User) => {
     setSelectedUser(user);
     setCurrentRoom(null); // Clear selected room when selecting a user
   };
