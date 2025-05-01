@@ -1,7 +1,7 @@
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { User } from "lucide-react";
+import { useState } from "react";
 import { ProfileEditDialog } from "./ProfileEditDialog";
 
 export function ProfileEditButton() {
@@ -10,15 +10,15 @@ export function ProfileEditButton() {
   return (
     <>
       <Button 
+        id="profile-button"
         variant="ghost" 
         size="sm" 
-        className="flex items-center gap-2" 
         onClick={() => setIsOpen(true)}
+        className="flex items-center gap-1"
       >
         <User className="h-4 w-4" />
-        Edit Profile
+        <span className="hidden sm:inline">Profile</span>
       </Button>
-
       <ProfileEditDialog open={isOpen} onOpenChange={setIsOpen} />
     </>
   );
