@@ -1,27 +1,29 @@
 
+import * as React from "react";
 import { cn } from "@/lib/utils";
 
-interface SpinnerProps {
-  className?: string;
+interface SpinnerProps extends React.HTMLAttributes<HTMLDivElement> {
   size?: "sm" | "md" | "lg";
 }
 
-export function Spinner({ className, size = "md" }: SpinnerProps) {
-  const sizeClasses = {
-    sm: "h-4 w-4",
-    md: "h-8 w-8",
-    lg: "h-12 w-12",
-  };
+export const Spinner = React.forwardRef<HTMLDivElement, SpinnerProps>(
+  ({ className, size = "md", ...props }, ref) => {
+    const sizeClasses = {
+      sm: "h-4 w-4",
+      md: "h-6 w-6",
+      lg: "h-8 w-8",
+    };
 
-  return (
-    <div className="flex items-center justify-center">
+    return (
       <div
-        className={cn(
-          "animate-spin rounded-full border-t-2 border-b-2 border-gray-500",
-          sizeClasses[size],
-          className
-        )}
-      />
-    </div>
-  );
-}
+        ref={ref}
+        className={cn("animate-spin", sizeClasses[size], className)}
+        {...props}
+      >
+        <div className="h-full w-full rounded-full border-2 border-solid border-current border-r-transparent" />
+      </div>
+    );
+  }
+);
+
+Spinner.displayName = "Spinner";

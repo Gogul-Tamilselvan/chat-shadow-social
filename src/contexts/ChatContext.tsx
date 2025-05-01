@@ -100,33 +100,34 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, [currentRoom]);
 
-  // Fetch users from Firestore (FIXED: Now properly using Firestore)
+  // Fetch users from Firestore
   useEffect(() => {
     setLoadingUsers(true);
     setUsersError(null);
     
     try {
-      // Create a query for the users collection
-      const usersQuery = query(collection(firestore, "users"));
+      console.log("Setting up Firestore users listener");
+      const usersCollection = collection(firestore, "users");
       
-      // Setup real-time listener for users collection
       const unsubscribe = onSnapshot(
-        usersQuery,
+        usersCollection,
         (snapshot) => {
           try {
-            if (snapshot.empty) {
-              console.log("No users found in Firestore");
-              setUsers([]);
-              setLoadingUsers(false);
-              return;
-            }
-            
             const usersList: User[] = [];
             snapshot.forEach((doc) => {
               const userData = doc.data();
-              usersList.push({ 
-                id: doc.id, 
-                ...userData 
+              usersList.push({
+                id: doc.id,
+                displayName: userData.displayName,
+                email: userData.email,
+                photoURL: userData.photoURL,
+                online: userData.online || false,
+                lastSeen: userData.lastSeen,
+                isAdmin: userData.isAdmin || false,
+                isSuperUser: userData.isSuperUser || false,
+                about: userData.about,
+                gender: userData.gender,
+                age: userData.age
               } as User);
             });
             
@@ -162,18 +163,25 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     
     try {
       console.log("Manually refreshing users from Firestore...");
-      const snapshot = await getDocs(collection(firestore, "users"));
-      
-      if (snapshot.empty) {
-        console.log("No users found during manual refresh");
-        setUsers([]);
-        setLoadingUsers(false);
-        return;
-      }
+      const usersCollection = collection(firestore, "users");
+      const snapshot = await getDocs(usersCollection);
       
       const usersList: User[] = [];
       snapshot.forEach((doc) => {
-        usersList.push({ id: doc.id, ...doc.data() } as User);
+        const userData = doc.data();
+        usersList.push({
+          id: doc.id,
+          displayName: userData.displayName,
+          email: userData.email,
+          photoURL: userData.photoURL,
+          online: userData.online || false,
+          lastSeen: userData.lastSeen,
+          isAdmin: userData.isAdmin || false,
+          isSuperUser: userData.isSuperUser || false,
+          about: userData.about,
+          gender: userData.gender,
+          age: userData.age
+        } as User);
       });
       
       console.log(`Refreshed ${usersList.length} users from Firestore`);

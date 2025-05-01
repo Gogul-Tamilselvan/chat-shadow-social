@@ -1,7 +1,6 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChat } from "@/contexts/ChatContext";
 import { Plus } from "lucide-react";
@@ -9,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SearchInput } from "./SearchInput";
-import { ChatHeader } from "./ChatHeader";
 import { UserList } from "@/components/UserList";
 import { RoomList } from "@/components/RoomList";
 import { HamburgerMenu } from "@/components/HamburgerMenu";
@@ -37,7 +35,7 @@ export function DesktopSidebar({ handleLogout }: DesktopSidebarProps) {
     <aside className={cn("pb-12 w-72 border-r bg-card hidden md:block overflow-hidden")}>
       <div className="flex flex-col h-full">
         <div className="flex justify-between items-center p-4 border-b">
-          <ChatHeader handleLogout={handleLogout} />
+          <h2 className="text-lg font-semibold">ChatApp</h2>
           <HamburgerMenu handleLogout={handleLogout} />
         </div>
         

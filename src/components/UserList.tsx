@@ -30,6 +30,10 @@ export function UserList() {
     loading, 
     handleSendFriendRequest 
   } = useFriendships(users);
+
+  console.log("Users in UserList:", users);
+  console.log("Loading state:", loadingUsers);
+  console.log("Error state:", usersError);
   
   // Filter out current user and filter by search query if present
   const filteredUsers = users.filter(

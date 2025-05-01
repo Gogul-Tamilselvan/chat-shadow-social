@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Menu, Plus, Users, MessageSquare } from "lucide-react";
 import { SearchInput } from "./SearchInput";
-import { ChatHeader } from "./ChatHeader";
 import { UserList } from "@/components/UserList";
 import { RoomList } from "@/components/RoomList";
 import { HamburgerMenu } from "@/components/HamburgerMenu";
@@ -49,7 +48,7 @@ export function MobileSidebar({
       <SheetContent side="left" className="p-0 w-[85%] max-w-[320px]">
         <div className="flex flex-col h-full overflow-hidden">
           <div className="flex justify-between items-center p-4 border-b">
-            <ChatHeader handleLogout={handleLogout} />
+            <h2 className="text-lg font-semibold">ChatApp</h2>
             <HamburgerMenu handleLogout={handleLogout} />
           </div>
           
