@@ -7,7 +7,6 @@ import { ProfileSetupModal } from "@/components/ProfileSetupModal";
 import { DesktopSidebar } from "@/components/chat/DesktopSidebar";
 import { MobileSidebar } from "@/components/chat/MobileSidebar";
 import { ChatContent } from "@/components/chat/ChatContent";
-import { NotificationDrawer } from "@/components/NotificationDrawer";
 
 const Chat = () => {
   const navigate = useNavigate();
@@ -50,10 +49,13 @@ const Chat = () => {
       />
       
       {/* Main content area */}
-      <main className="flex-1 flex flex-col md:ml-72">
-        {/* Fixed navigation bar to prevent mixing with room name */}
+      <main className="flex-1 flex flex-col">
+        {/* Fixed navigation bar to prevent mixing with room name (for mobile only) */}
         <div className="md:hidden h-16 flex items-center justify-end px-4 border-b">
-          <NotificationDrawer />
+          <button onClick={() => setMobileSidebarOpen(true)} className="p-2">
+            <span className="sr-only">Open menu</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
         </div>
         
         <ChatContent 

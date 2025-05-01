@@ -1,6 +1,7 @@
 
 import React from "react";
 import { useChat } from "@/contexts/ChatContext";
+import { RefreshCw } from "lucide-react";
 
 interface UserListHeaderProps {
   onRefresh?: () => void;
@@ -20,11 +21,7 @@ export function UserListHeader({ onRefresh }: UserListHeaderProps) {
           className="text-gray-400 hover:text-white p-1 rounded hover:bg-gray-800 transition-colors"
           title="Refresh users list"
         >
-          {loadingUsers ? (
-            <span className="animate-spin inline-block">⟳</span>
-          ) : (
-            <span>⟳</span>
-          )}
+          <RefreshCw className={`h-4 w-4 ${loadingUsers ? 'animate-spin' : ''}`} />
         </button>
       )}
     </div>

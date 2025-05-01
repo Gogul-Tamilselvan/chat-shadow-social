@@ -1,6 +1,5 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChat } from "@/contexts/ChatContext";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -12,7 +11,7 @@ import { SearchInput } from "./SearchInput";
 import { ChatHeader } from "./ChatHeader";
 import { UserList } from "@/components/UserList";
 import { RoomList } from "@/components/RoomList";
-import { NotificationDrawer } from "@/components/NotificationDrawer";
+import { HamburgerMenu } from "@/components/HamburgerMenu";
 
 interface MobileSidebarProps {
   mobileSidebarOpen: boolean;
@@ -47,11 +46,11 @@ export function MobileSidebar({
         </Button>
       </SheetTrigger>
       
-      <SheetContent side="left" className="p-0">
-        <div className="flex flex-col h-full">
+      <SheetContent side="left" className="p-0 w-[85%] max-w-[320px]">
+        <div className="flex flex-col h-full overflow-hidden">
           <div className="flex justify-between items-center p-4 border-b">
             <ChatHeader handleLogout={handleLogout} />
-            <NotificationDrawer />
+            <HamburgerMenu handleLogout={handleLogout} />
           </div>
           
           <SearchInput 
@@ -78,7 +77,7 @@ export function MobileSidebar({
               </TabsList>
             </div>
             
-            <TabsContent value="rooms" className="flex flex-col h-full data-[state=active]:flex-1">
+            <TabsContent value="rooms" className="flex flex-col h-full data-[state=active]:flex-1 overflow-hidden">
               {isAdmin && (
                 <div className="p-4 border-b">
                   <form onSubmit={handleCreateRoom} className="flex gap-2">
@@ -100,7 +99,7 @@ export function MobileSidebar({
               </div>
             </TabsContent>
             
-            <TabsContent value="users" className="flex flex-col h-full data-[state=active]:flex-1">
+            <TabsContent value="users" className="flex flex-col h-full data-[state=active]:flex-1 overflow-hidden">
               <div className="flex-1 overflow-auto">
                 <UserList />
               </div>

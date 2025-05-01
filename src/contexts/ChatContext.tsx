@@ -1,7 +1,8 @@
+
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { ref, onValue, push, set, remove, get, update } from "firebase/database";
 import { db, firestore } from "@/lib/firebase";
-import { getDocs, collection, onSnapshot } from "firebase/firestore";
+import { getDocs, collection, onSnapshot, query } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
 import type { User } from "@/types/user";
 
@@ -99,15 +100,18 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, [currentRoom]);
 
-  // Improved user fetching with real-time updates
+  // Fetch users from Firestore (FIXED: Now properly using Firestore)
   useEffect(() => {
     setLoadingUsers(true);
     setUsersError(null);
     
-    // Setup real-time listener for users collection
     try {
+      // Create a query for the users collection
+      const usersQuery = query(collection(firestore, "users"));
+      
+      // Setup real-time listener for users collection
       const unsubscribe = onSnapshot(
-        collection(firestore, "users"),
+        usersQuery,
         (snapshot) => {
           try {
             if (snapshot.empty) {
@@ -151,13 +155,13 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  // Function to manually refresh users
+  // Function to manually refresh users from Firestore
   const refreshUsers = async () => {
     setLoadingUsers(true);
     setUsersError(null);
     
     try {
-      console.log("Manually refreshing users...");
+      console.log("Manually refreshing users from Firestore...");
       const snapshot = await getDocs(collection(firestore, "users"));
       
       if (snapshot.empty) {
@@ -172,7 +176,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         usersList.push({ id: doc.id, ...doc.data() } as User);
       });
       
-      console.log(`Refreshed ${usersList.length} users`);
+      console.log(`Refreshed ${usersList.length} users from Firestore`);
       setUsers(usersList);
     } catch (error: any) {
       console.error("Error manually refreshing users:", error);

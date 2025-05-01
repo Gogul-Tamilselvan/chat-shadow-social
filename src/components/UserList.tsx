@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useChat } from "@/contexts/ChatContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -7,7 +8,7 @@ import { UserSearch } from "./user/UserSearch";
 import { useFriendships } from "@/hooks/useFriendships";
 import { UserListHeader } from "./user/UserListHeader";
 import { UserListEmpty } from "./user/UserListEmpty";
-import { Spinner } from "@/components/ui/spinner"; // Fixed import
+import { Spinner } from "@/components/ui/spinner";
 
 export function UserList() {
   const { 
@@ -49,8 +50,7 @@ export function UserList() {
   if (loadingUsers) {
     return (
       <div className="px-3 py-2 flex flex-col items-center justify-center h-[calc(100vh-14rem)]">
-        {/* Replace with your spinner component or use this inline one */}
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-gray-500 mb-4"></div>
+        <Spinner size="md" className="mb-4" />
         <p className="text-gray-400 text-sm">Loading users...</p>
       </div>
     );
