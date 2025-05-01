@@ -1,7 +1,8 @@
 
 import { useState, useEffect } from "react";
 import { ref, get, set, remove } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { db, firestore } from "@/lib/firebase";
+import { collection, getDocs, doc, updateDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";

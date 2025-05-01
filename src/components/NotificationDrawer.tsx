@@ -7,13 +7,43 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { FriendRequests } from "./FriendRequests";
+import { useState, useEffect } from "react";
+import { getPendingFriendRequests } from "@/lib/friendRequests";
+import { useAuth } from "@/contexts/AuthContext";
+import { Badge } from "@/components/ui/badge";
 
 export function NotificationDrawer() {
+  const [requestCount, setRequestCount] = useState(0);
+  const { currentUser } = useAuth();
+  
+  useEffect(() => {
+    if (!currentUser) return;
+    
+    const checkPendingRequests = async () => {
+      const requests = await getPendingFriendRequests(currentUser.id);
+      setRequestCount(requests.length);
+    };
+    
+    checkPendingRequests();
+    
+    // Re-check every 30 seconds
+    const interval = setInterval(checkPendingRequests, 30000);
+    return () => clearInterval(interval);
+  }, [currentUser]);
+  
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon">
+        <Button variant="ghost" size="icon" className="relative">
           <Bell className="h-5 w-5" />
+          {requestCount > 0 && (
+            <Badge 
+              variant="destructive" 
+              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+            >
+              {requestCount}
+            </Badge>
+          )}
         </Button>
       </SheetTrigger>
       <SheetContent>
