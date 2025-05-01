@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { collection, getDocs, onSnapshot } from "firebase/firestore";
 import { firestore } from "@/lib/firebase";
 import { User } from "@/types/user";
+import { useFriendships } from "@/hooks/useFriendships";
 
 export function UserList() {
   const { selectedUser, setSelectedUser, setCurrentRoom } = useChat();
