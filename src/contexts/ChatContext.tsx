@@ -35,6 +35,7 @@ interface ChatContextType {
   privateChats: { [userId: string]: Message[] };
   users: User[];
   loadingUsers: boolean;
+  loadingMessages: boolean; // Add this property to fix the error
   usersError: string | null;
   selectedUser: User | null;
   createRoom: (name: string, description: string) => Promise<void>;
@@ -65,6 +66,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const [privateChats, setPrivateChats] = useState<{ [userId: string]: Message[] }>({});
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState<boolean>(true);
+  const [loadingMessages, setLoadingMessages] = useState<boolean>(false); // Initialize loadingMessages state
   const [usersError, setUsersError] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
@@ -201,6 +203,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
+    setLoadingMessages(true); // Set loading state to true when fetching messages
+
     const messagesRef = ref(db, `messages/rooms/${currentRoom.id}`);
     const unsubscribe = onValue(messagesRef, (snapshot) => {
       const messagesList: Message[] = [];
@@ -214,6 +218,10 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
 
       messagesList.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
       setMessages(messagesList);
+      setLoadingMessages(false); // Set loading state to false when done fetching
+    }, (error) => {
+      console.error("Error fetching messages:", error);
+      setLoadingMessages(false); // Also set loading state to false on error
     });
 
     return () => unsubscribe();
@@ -330,6 +338,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     privateChats,
     users,
     loadingUsers,
+    loadingMessages, // Include loadingMessages in the context value
     usersError,
     selectedUser,
     createRoom,
