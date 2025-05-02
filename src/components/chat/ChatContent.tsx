@@ -8,6 +8,7 @@ import { MessageInput } from "@/components/MessageInput";
 import { ChatWelcome } from "./ChatWelcome";
 import { useEffect } from "react";
 import { deleteOldMessages } from "@/lib/messageUtils";
+import { toast } from "@/components/ui/sonner";
 
 interface ChatContentProps {
   currentRoom: Room | null;
@@ -27,8 +28,10 @@ export function ChatContent({
     const autoDeleteMessages = async () => {
       try {
         await deleteOldMessages(1); // Delete messages older than 1 hour
+        console.log("Auto-deleted messages older than 1 hour");
       } catch (error) {
         console.error("Failed to auto-delete messages:", error);
+        toast.error("Failed to clean up old messages");
       }
     };
     

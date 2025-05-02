@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { User } from "@/types/user";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,8 @@ export function UserListItem({
     if (isFriend) {
       onSelect(user);
     } else {
-      setIsActionOpen(true);
+      // Simply toggle the action menu without using popover
+      setIsActionOpen((prev) => !prev);
     }
   };
 
@@ -70,8 +71,8 @@ export function UserListItem({
 
   return (
     <div className="flex items-center space-x-1">
-      <Popover open={isActionOpen} onOpenChange={setIsActionOpen}>
-        <PopoverTrigger asChild>
+      <DropdownMenu open={isActionOpen} onOpenChange={setIsActionOpen}>
+        <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
             size="sm"
@@ -98,41 +99,38 @@ export function UserListItem({
               <WifiOff className="ml-auto h-4 w-4 text-gray-400" />
             )}
           </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-48 p-0">
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-48 p-0 z-50 bg-background">
           <div className="py-1">
             {isFriend ? (
-              <Button 
-                variant="ghost" 
+              <DropdownMenuItem 
                 className="w-full justify-start rounded-none h-9" 
                 onClick={handleSelectUser}
               >
                 <MessageSquare className="h-4 w-4 mr-2" />
                 <span>Send Message</span>
-              </Button>
+              </DropdownMenuItem>
             ) : !isPending ? (
-              <Button 
-                variant="ghost" 
+              <DropdownMenuItem 
                 className="w-full justify-start rounded-none h-9" 
                 onClick={handleFriendRequest} 
                 disabled={loading}
               >
                 <UserPlus className="h-4 w-4 mr-2" />
                 <span>Send Friend Request</span>
-              </Button>
+              </DropdownMenuItem>
             ) : (
-              <Button 
-                variant="ghost" 
+              <DropdownMenuItem 
                 className="w-full justify-start rounded-none h-9" 
                 disabled
               >
                 <UserPlus className="h-4 w-4 mr-2 opacity-50" />
                 <span>Request Pending</span>
-              </Button>
+              </DropdownMenuItem>
             )}
           </div>
-        </PopoverContent>
-      </Popover>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       {isFriend && (
         <Button

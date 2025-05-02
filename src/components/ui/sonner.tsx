@@ -11,6 +11,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      closeButton
+      richColors
       toastOptions={{
         duration: 5000, // 5 seconds is default timeout
         classNames: {
