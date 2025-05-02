@@ -6,6 +6,8 @@ import { ChatRoomHeader } from "./ChatRoomHeader";
 import { ChatMessageList } from "./ChatMessageList";
 import { MessageInput } from "@/components/MessageInput";
 import { ChatWelcome } from "./ChatWelcome";
+import { useEffect } from "react";
+import { deleteOldMessages } from "@/lib/messageUtils";
 
 interface ChatContentProps {
   currentRoom: Room | null;
@@ -20,6 +22,25 @@ export function ChatContent({
   messages,
   loadingMessages
 }: ChatContentProps) {
+  // Auto-delete messages older than 1 hour
+  useEffect(() => {
+    const autoDeleteMessages = async () => {
+      try {
+        await deleteOldMessages(1); // Delete messages older than 1 hour
+      } catch (error) {
+        console.error("Failed to auto-delete messages:", error);
+      }
+    };
+    
+    // Run once on component mount
+    autoDeleteMessages();
+    
+    // Set up interval to check and delete old messages every 15 minutes
+    const interval = setInterval(autoDeleteMessages, 15 * 60 * 1000);
+    
+    return () => clearInterval(interval);
+  }, []);
+
   // If there's no room or user selected, show welcome screen
   if (!currentRoom && !selectedUser) {
     return <ChatWelcome />;

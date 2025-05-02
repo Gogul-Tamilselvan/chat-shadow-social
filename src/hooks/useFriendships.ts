@@ -7,14 +7,13 @@ import {
   getFriendsList, 
   sendFriendRequest 
 } from "@/lib/friendRequests";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/components/ui/sonner";
 
 export function useFriendships(users: User[]) {
   const [friendsList, setFriendsList] = useState<string[]>([]);
   const [pendingRequests, setPendingRequests] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const { currentUser } = useAuth();
-  const { toast } = useToast();
   
   useEffect(() => {
     if (!currentUser) return;
@@ -55,14 +54,11 @@ export function useFriendships(users: User[]) {
       await sendFriendRequest(currentUser.id, userId);
       setPendingRequests([...pendingRequests, userId]);
       
-      toast({
-        title: "Friend request sent",
+      toast.success("Friend request sent", {
         description: "They'll need to accept your request before you can chat"
       });
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
+      toast.error("Error", {
         description: error.message || "Failed to send friend request"
       });
     } finally {

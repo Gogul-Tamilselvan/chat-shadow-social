@@ -18,23 +18,32 @@ interface HamburgerMenuProps {
 
 export function HamburgerMenu({ handleLogout }: HamburgerMenuProps) {
   const navigate = useNavigate();
-  const { isAdmin, isSuperUser } = useAuth();
+  const { currentUser, isAdmin, isSuperUser } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+
+  const handleNavigate = (path: string) => {
+    navigate(path);
+    setIsOpen(false);
+  };
+
+  const handleProfileEdit = () => {
+    // Find and click the profile button
+    document.getElementById("profile-button")?.click();
+    setIsOpen(false);
+  };
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="flex items-center gap-1">
+        <Button variant="ghost" size="icon" className="h-9 w-9 flex items-center justify-center">
           <Menu className="h-5 w-5" />
+          <span className="sr-only">Menu</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48 bg-background">
+      <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuItem
           className="cursor-pointer"
-          onClick={() => {
-            navigate("/chat");
-            setIsOpen(false);
-          }}
+          onClick={() => handleNavigate("/chat")}
         >
           <MessageSquare className="h-4 w-4 mr-2" />
           <span>Chat</span>
@@ -42,10 +51,7 @@ export function HamburgerMenu({ handleLogout }: HamburgerMenuProps) {
 
         <DropdownMenuItem
           className="cursor-pointer"
-          onClick={() => {
-            document.getElementById("profile-button")?.click();
-            setIsOpen(false);
-          }}
+          onClick={handleProfileEdit}
         >
           <User className="h-4 w-4 mr-2" />
           <span>Edit Profile</span>
@@ -54,10 +60,7 @@ export function HamburgerMenu({ handleLogout }: HamburgerMenuProps) {
         {isAdmin && (
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() => {
-              navigate("/admin");
-              setIsOpen(false);
-            }}
+            onClick={() => handleNavigate("/admin")}
           >
             <Shield className="h-4 w-4 mr-2" />
             <span>Admin</span>
@@ -67,10 +70,7 @@ export function HamburgerMenu({ handleLogout }: HamburgerMenuProps) {
         {isSuperUser && (
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() => {
-              navigate("/superadmin");
-              setIsOpen(false);
-            }}
+            onClick={() => handleNavigate("/superadmin")}
           >
             <Shield className="h-4 w-4 mr-2" />
             <span>Super Admin</span>
@@ -80,10 +80,7 @@ export function HamburgerMenu({ handleLogout }: HamburgerMenuProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="cursor-pointer text-red-500 hover:text-red-500"
-          onClick={() => {
-            handleLogout();
-            setIsOpen(false);
-          }}
+          onClick={handleLogout}
         >
           <LogOut className="h-4 w-4 mr-2" />
           <span>Logout</span>

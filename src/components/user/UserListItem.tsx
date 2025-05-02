@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 interface UserListItemProps {
   user: User;
@@ -33,32 +34,31 @@ export function UserListItem({
   loading
 }: UserListItemProps) {
   const { toast } = useToast();
+  const [isActionOpen, setIsActionOpen] = useState(false);
 
   const handleClick = () => {
     if (isFriend) {
       onSelect(user);
     } else {
-      // Show the dropdown menu with friend request option
-      // This is handled by the parent button onClick
+      setIsActionOpen(true);
     }
   };
 
-  const handleFriendRequest = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    
+  const handleFriendRequest = async () => {
     if (!isFriend && !isPending && !loading) {
       try {
         await onSendFriendRequest(user.id);
+        setIsActionOpen(false);
       } catch (error) {
         console.error("Failed to send friend request:", error);
       }
     }
   };
 
-  const handleSelectUser = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleSelectUser = () => {
     if (isFriend) {
       onSelect(user);
+      setIsActionOpen(false);
     } else {
       toast({
         title: "Cannot start chat",
@@ -70,8 +70,8 @@ export function UserListItem({
 
   return (
     <div className="flex items-center space-x-1">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <Popover open={isActionOpen} onOpenChange={setIsActionOpen}>
+        <PopoverTrigger asChild>
           <Button
             variant="ghost"
             size="sm"
@@ -98,26 +98,41 @@ export function UserListItem({
               <WifiOff className="ml-auto h-4 w-4 text-gray-400" />
             )}
           </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48 bg-background">
-          {isFriend ? (
-            <DropdownMenuItem className="cursor-pointer" onClick={handleSelectUser}>
-              <MessageSquare className="h-4 w-4 mr-2" />
-              <span>Send Message</span>
-            </DropdownMenuItem>
-          ) : !isPending ? (
-            <DropdownMenuItem className="cursor-pointer" onClick={handleFriendRequest} disabled={loading}>
-              <UserPlus className="h-4 w-4 mr-2" />
-              <span>Send Friend Request</span>
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem disabled>
-              <UserPlus className="h-4 w-4 mr-2 opacity-50" />
-              <span>Request Pending</span>
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-48 p-0">
+          <div className="py-1">
+            {isFriend ? (
+              <Button 
+                variant="ghost" 
+                className="w-full justify-start rounded-none h-9" 
+                onClick={handleSelectUser}
+              >
+                <MessageSquare className="h-4 w-4 mr-2" />
+                <span>Send Message</span>
+              </Button>
+            ) : !isPending ? (
+              <Button 
+                variant="ghost" 
+                className="w-full justify-start rounded-none h-9" 
+                onClick={handleFriendRequest} 
+                disabled={loading}
+              >
+                <UserPlus className="h-4 w-4 mr-2" />
+                <span>Send Friend Request</span>
+              </Button>
+            ) : (
+              <Button 
+                variant="ghost" 
+                className="w-full justify-start rounded-none h-9" 
+                disabled
+              >
+                <UserPlus className="h-4 w-4 mr-2 opacity-50" />
+                <span>Request Pending</span>
+              </Button>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
 
       {isFriend && (
         <Button

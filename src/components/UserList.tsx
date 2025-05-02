@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useChat } from "@/contexts/ChatContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -8,6 +8,7 @@ import { UserSearch } from "./user/UserSearch";
 import { UserListHeader } from "./user/UserListHeader";
 import { UserListEmpty } from "./user/UserListEmpty";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { collection, getDocs, onSnapshot } from "firebase/firestore";
 import { firestore } from "@/lib/firebase";
 import { User } from "@/types/user";
@@ -20,6 +21,7 @@ export function UserList() {
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [usersError, setUsersError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<string>("all");
   
   const { 
     friendsList, 
@@ -122,15 +124,25 @@ export function UserList() {
     }
   };
   
-  // Filter out current user and filter by search query if present
-  const filteredUsers = users.filter(
-    user => 
-      currentUser && user.id !== currentUser.id && 
-      (
-        !searchQuery || 
-        user.displayName?.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-  );
+  // Filter users based on active tab and search query
+  const filteredUsers = useMemo(() => {
+    // First filter out current user
+    const usersWithoutSelf = users.filter(user => currentUser && user.id !== currentUser.id);
+    
+    // Then filter by search query
+    const searchFiltered = usersWithoutSelf.filter(user => 
+      !searchQuery || user.displayName?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    
+    // Then filter by tab selection
+    if (activeTab === "friends") {
+      return searchFiltered.filter(user => friendsList.includes(user.id));
+    } else if (activeTab === "pending") {
+      return searchFiltered.filter(user => pendingRequests.includes(user.id));
+    }
+    
+    return searchFiltered;
+  }, [users, currentUser, searchQuery, activeTab, friendsList, pendingRequests]);
   
   const handleSelectUser = (user: User) => {
     setSelectedUser(user);
@@ -172,7 +184,24 @@ export function UserList() {
         setSearchQuery={setSearchQuery}
       />
       
-      <ScrollArea className="h-[calc(100vh-14rem)] pr-4">
+      <Tabs 
+        defaultValue="all" 
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="mt-2"
+      >
+        <TabsList className="w-full grid grid-cols-3">
+          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="friends">
+            Friends {friendsList.length > 0 && `(${friendsList.length})`}
+          </TabsTrigger>
+          <TabsTrigger value="pending">
+            Pending {pendingRequests.length > 0 && `(${pendingRequests.length})`}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      
+      <ScrollArea className="h-[calc(100vh-18rem)] pr-4 mt-2">
         <div className="space-y-1">
           {filteredUsers.length > 0 ? (
             filteredUsers.map((user) => (

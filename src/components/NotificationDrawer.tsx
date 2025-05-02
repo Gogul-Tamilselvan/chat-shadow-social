@@ -34,7 +34,12 @@ export function NotificationDrawer() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="relative flex items-center justify-center" 
+          aria-label="Notifications"
+        >
           <Bell className="h-5 w-5" />
           {requestCount > 0 && (
             <Badge 
