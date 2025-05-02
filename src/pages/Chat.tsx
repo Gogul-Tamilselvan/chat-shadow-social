@@ -21,13 +21,19 @@ const Chat = () => {
     setCurrentRoom, 
     messages, 
     selectedUser,
-    setSelectedUser
+    setSelectedUser,
+    privateChats
   } = useChat();
   
   const isMobile = useIsMobile();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingMessages, setLoadingMessages] = useState(false);
+  
+  // Determine which messages to display based on selection
+  const displayMessages = selectedUser && !currentRoom && privateChats[selectedUser.id] 
+    ? privateChats[selectedUser.id]
+    : messages;
 
   const handleLogout = async () => {
     try {
@@ -41,6 +47,18 @@ const Chat = () => {
   useEffect(() => {
     setMobileSidebarOpen(false);
   }, [currentRoom, selectedUser]);
+  
+  // Add logging for debugging
+  useEffect(() => {
+    if (selectedUser) {
+      console.log(`Selected user: ${selectedUser.displayName} (${selectedUser.id})`);
+      if (privateChats[selectedUser.id]) {
+        console.log(`Found ${privateChats[selectedUser.id].length} private messages`);
+      } else {
+        console.log("No private messages found for this user");
+      }
+    }
+  }, [selectedUser, privateChats]);
 
   return (
     <div className="flex h-screen bg-background dark:bg-background overflow-hidden">
@@ -81,7 +99,7 @@ const Chat = () => {
           <ChatContent 
             currentRoom={currentRoom}
             selectedUser={selectedUser}
-            messages={messages}
+            messages={displayMessages}
             loadingMessages={loadingMessages}
           />
         </div>

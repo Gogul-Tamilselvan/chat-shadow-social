@@ -12,7 +12,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { toast } from "@/components/ui/sonner";
+import { useChat } from "@/contexts/ChatContext";
 
 interface UserListItemProps {
   user: User;
@@ -33,14 +34,16 @@ export function UserListItem({
   onSendFriendRequest,
   loading
 }: UserListItemProps) {
-  const { toast } = useToast();
+  const { toast: hookToast } = useToast();
   const [isActionOpen, setIsActionOpen] = useState(false);
+  const { setCurrentRoom, setSelectedUser } = useChat();
 
   const handleClick = () => {
     if (isFriend) {
-      onSelect(user);
+      // Start private chat directly when clicking on a friend
+      handleSelectUser();
     } else {
-      // Simply toggle the action menu without using popover
+      // Simply toggle the action menu for non-friends
       setIsActionOpen((prev) => !prev);
     }
   };
@@ -49,22 +52,31 @@ export function UserListItem({
     if (!isFriend && !isPending && !loading) {
       try {
         await onSendFriendRequest(user.id);
+        toast.success("Friend request sent", {
+          description: "They'll need to accept your request before you can chat",
+          duration: 3000
+        });
         setIsActionOpen(false);
       } catch (error) {
         console.error("Failed to send friend request:", error);
+        toast.error("Failed to send friend request", {
+          duration: 3000
+        });
       }
     }
   };
 
   const handleSelectUser = () => {
     if (isFriend) {
+      // Clear current room when starting private chat
+      setCurrentRoom(null);
       onSelect(user);
       setIsActionOpen(false);
+      console.log("Starting private chat with:", user.displayName);
     } else {
-      toast({
-        title: "Cannot start chat",
+      toast.error("Cannot start chat", {
         description: "You need to be friends with this user first",
-        variant: "destructive"
+        duration: 3000
       });
     }
   };

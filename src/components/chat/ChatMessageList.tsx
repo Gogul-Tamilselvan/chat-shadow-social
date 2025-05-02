@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { useChat } from "@/contexts/ChatContext";
+import { toast } from "@/components/ui/sonner";
 
 interface ChatMessageListProps {
   messages: Message[];
@@ -14,7 +15,7 @@ interface ChatMessageListProps {
 
 export function ChatMessageList({ messages, loadingMessages }: ChatMessageListProps) {
   const { currentUser } = useAuth();
-  const { setSelectedUser, users } = useChat();
+  const { setSelectedUser, users, setCurrentRoom } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
   const scrollToBottom = () => {
@@ -28,7 +29,18 @@ export function ChatMessageList({ messages, loadingMessages }: ChatMessageListPr
   const handleStartPrivateChat = (userId: string) => {
     const user = users.find(u => u.id === userId);
     if (user) {
+      // Clear current room and set selected user
+      setCurrentRoom(null);
       setSelectedUser(user);
+      toast.success(`Started chat with ${user.displayName || 'User'}`, {
+        duration: 3000
+      });
+      console.log("Private chat initiated with user:", user);
+    } else {
+      toast.error("User not found", {
+        duration: 3000
+      });
+      console.error("Could not find user with ID:", userId);
     }
   };
   

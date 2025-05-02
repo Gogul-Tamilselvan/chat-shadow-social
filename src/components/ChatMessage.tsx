@@ -12,8 +12,9 @@ import {
 } from "@/components/ui/context-menu";
 import { MessageSquare, UserPlus, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { checkAreFriends, sendFriendRequest } from "@/lib/friendRequests";
+import { toast } from "@/components/ui/sonner";
 
 export interface ChatMessageProps {
   message: Message;
@@ -23,7 +24,7 @@ export interface ChatMessageProps {
 
 export function ChatMessage({ message, isMine, onStartPrivateChat }: ChatMessageProps) {
   const { currentUser } = useAuth();
-  const { toast } = useToast();
+  const { toast: hookToast } = useToast();
   const [isFriend, setIsFriend] = useState(false);
   const [isPendingRequest, setIsPendingRequest] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -32,7 +33,7 @@ export function ChatMessage({ message, isMine, onStartPrivateChat }: ChatMessage
   const isOwnMessage = isMine !== undefined ? isMine : (currentUser && message.senderId === currentUser.id);
   
   // Check friendship status on component mount
-  useState(() => {
+  useEffect(() => {
     const checkFriendStatus = async () => {
       if (!currentUser || message.senderId === currentUser.id) return;
       
@@ -45,7 +46,7 @@ export function ChatMessage({ message, isMine, onStartPrivateChat }: ChatMessage
     };
     
     checkFriendStatus();
-  });
+  }, [currentUser, message.senderId]);
   
   // Handle send friend request
   const handleSendFriendRequest = async () => {
@@ -56,14 +57,11 @@ export function ChatMessage({ message, isMine, onStartPrivateChat }: ChatMessage
       await sendFriendRequest(currentUser.id, message.senderId);
       setIsPendingRequest(true);
       
-      toast({
-        title: "Friend request sent",
+      toast.success("Friend request sent", {
         description: "They'll need to accept your request before you can chat"
       });
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
+      toast.error("Error", {
         description: error.message || "Failed to send friend request"
       });
     } finally {
@@ -74,6 +72,7 @@ export function ChatMessage({ message, isMine, onStartPrivateChat }: ChatMessage
   // Handle starting a private chat
   const handleStartPrivateChat = () => {
     if (onStartPrivateChat && message.senderId) {
+      console.log("Starting private chat with:", message.senderId);
       onStartPrivateChat(message.senderId);
     }
   };

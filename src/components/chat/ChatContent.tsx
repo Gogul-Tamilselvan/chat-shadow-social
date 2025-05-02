@@ -9,6 +9,7 @@ import { ChatWelcome } from "./ChatWelcome";
 import { useEffect } from "react";
 import { deleteOldMessages } from "@/lib/messageUtils";
 import { toast } from "@/components/ui/sonner";
+import { useChat } from "@/contexts/ChatContext";
 
 interface ChatContentProps {
   currentRoom: Room | null;
@@ -23,6 +24,8 @@ export function ChatContent({
   messages,
   loadingMessages
 }: ChatContentProps) {
+  const { privateChats } = useChat();
+  
   // Auto-delete messages older than 1 hour
   useEffect(() => {
     const autoDeleteMessages = async () => {
@@ -31,7 +34,9 @@ export function ChatContent({
         console.log("Auto-deleted messages older than 1 hour");
       } catch (error) {
         console.error("Failed to auto-delete messages:", error);
-        toast.error("Failed to clean up old messages");
+        toast.error("Failed to clean up old messages", {
+          duration: 3000
+        });
       }
     };
     
@@ -49,6 +54,14 @@ export function ChatContent({
     return <ChatWelcome />;
   }
 
+  // Determine which messages to display (room messages or private messages)
+  let displayMessages = messages;
+  
+  // For private chat, get messages from privateChats
+  if (selectedUser && !currentRoom && privateChats[selectedUser.id]) {
+    displayMessages = privateChats[selectedUser.id];
+  }
+
   return (
     <>
       <ChatRoomHeader 
@@ -57,7 +70,7 @@ export function ChatContent({
       />
       
       <ChatMessageList 
-        messages={messages} 
+        messages={displayMessages} 
         loadingMessages={loadingMessages}
       />
       
