@@ -35,7 +35,7 @@ interface ChatContextType {
   privateChats: { [userId: string]: Message[] };
   users: User[];
   loadingUsers: boolean;
-  loadingMessages: boolean; // Add this property to fix the error
+  loadingMessages: boolean;
   usersError: string | null;
   selectedUser: User | null;
   createRoom: (name: string, description: string) => Promise<void>;
@@ -66,7 +66,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const [privateChats, setPrivateChats] = useState<{ [userId: string]: Message[] }>({});
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState<boolean>(true);
-  const [loadingMessages, setLoadingMessages] = useState<boolean>(false); // Initialize loadingMessages state
+  const [loadingMessages, setLoadingMessages] = useState<boolean>(false);
   const [usersError, setUsersError] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
@@ -203,7 +203,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    setLoadingMessages(true); // Set loading state to true when fetching messages
+    setLoadingMessages(true);
 
     const messagesRef = ref(db, `messages/rooms/${currentRoom.id}`);
     const unsubscribe = onValue(messagesRef, (snapshot) => {
@@ -218,10 +218,10 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
 
       messagesList.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
       setMessages(messagesList);
-      setLoadingMessages(false); // Set loading state to false when done fetching
+      setLoadingMessages(false);
     }, (error) => {
       console.error("Error fetching messages:", error);
-      setLoadingMessages(false); // Also set loading state to false on error
+      setLoadingMessages(false);
     });
 
     return () => unsubscribe();
@@ -230,31 +230,40 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
   // Load private messages
   useEffect(() => {
     if (!currentUser) return;
+    if (!selectedUser) {
+      // Clear private chats when no user selected
+      return;
+    }
 
-    const privateMessagesRef = ref(db, `messages/private/${currentUser.id}`);
+    console.log(`Setting up private chat listener for ${currentUser.id} with ${selectedUser.id}`);
+    setLoadingMessages(true);
+
+    const privateMessagesRef = ref(db, `messages/private/${currentUser.id}/${selectedUser.id}`);
     const unsubscribe = onValue(privateMessagesRef, (snapshot) => {
-      if (!snapshot.exists()) return;
-
-      const data = snapshot.val();
-      const chats: { [userId: string]: Message[] } = {};
-
-      Object.keys(data).forEach((otherUserId) => {
-        const messagesData = data[otherUserId];
-        const messagesList: Message[] = [];
-
+      const messagesList: Message[] = [];
+      
+      if (snapshot.exists()) {
+        const messagesData = snapshot.val();
         Object.keys(messagesData).forEach((messageId) => {
           messagesList.push({ id: messageId, ...messagesData[messageId] });
         });
-
-        messagesList.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-        chats[otherUserId] = messagesList;
-      });
-
-      setPrivateChats(chats);
+      }
+      
+      messagesList.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+      console.log(`Loaded ${messagesList.length} private messages with ${selectedUser.id}`);
+      
+      setPrivateChats(prev => ({
+        ...prev,
+        [selectedUser.id]: messagesList
+      }));
+      setLoadingMessages(false);
+    }, (error) => {
+      console.error("Error loading private messages:", error);
+      setLoadingMessages(false);
     });
 
     return () => unsubscribe();
-  }, [currentUser]);
+  }, [currentUser, selectedUser]);
 
   const createRoom = async (name: string, description: string) => {
     if (!currentUser) return;
@@ -317,16 +326,26 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     };
 
     if (roomId) {
+      // Send message to a room
       const messageRef = ref(db, `messages/rooms/${roomId}`);
       await push(messageRef, messageData);
     } else if (receiverId) {
+      // Send private message
+      console.log(`Sending private message to ${receiverId}`);
       const senderRef = ref(db, `messages/private/${currentUser.id}/${receiverId}`);
       const receiverRef = ref(db, `messages/private/${receiverId}/${currentUser.id}`);
+      
+      // Create a new message with the same ID in both user paths
       const newMessageRef = push(senderRef);
       const messageId = newMessageRef.key;
-
-      await set(newMessageRef, messageData);
-      await set(ref(db, `messages/private/${receiverId}/${currentUser.id}/${messageId}`), messageData);
+      
+      if (messageId) {
+        // Same message appears in both sender and receiver paths
+        await set(ref(db, `messages/private/${currentUser.id}/${receiverId}/${messageId}`), messageData);
+        await set(ref(db, `messages/private/${receiverId}/${currentUser.id}/${messageId}`), messageData);
+        
+        console.log(`Message sent successfully with ID: ${messageId}`);
+      }
     }
   };
 
@@ -338,7 +357,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     privateChats,
     users,
     loadingUsers,
-    loadingMessages, // Include loadingMessages in the context value
+    loadingMessages,
     usersError,
     selectedUser,
     createRoom,

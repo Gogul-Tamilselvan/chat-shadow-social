@@ -7,6 +7,7 @@ import { SendIcon, Smile } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import EmojiPicker, { Theme, EmojiClickData } from "emoji-picker-react";
 import { useTheme } from "next-themes";
+import { toast } from "@/components/ui/sonner";
 
 export interface MessageInputProps {
   roomId?: string;
@@ -61,17 +62,34 @@ export function MessageInput({
     
     setSending(true);
     try {
+      console.log(`Sending message: roomId=${roomId}, receiverId=${receiverId}`);
       await sendMessage(message, roomId, receiverId);
+      
       // Only clear local state if not using external state
       if (value === undefined) {
         setLocalMessage("");
       }
+      
+      // Show a success toast for private messages
+      if (receiverId) {
+        toast.success("Message sent", {
+          duration: 2000,
+        });
+      }
     } catch (error) {
       console.error("Error sending message:", error);
+      toast.error("Failed to send message", {
+        duration: 3000,
+      });
     } finally {
       setSending(false);
     }
   };
+
+  // Create placeholder text based on context
+  const placeholderText = receiverId 
+    ? "Type a private message..." 
+    : "Type a message...";
 
   return (
     <form 
@@ -105,7 +123,7 @@ export function MessageInput({
       
       <Input
         className="flex-grow bg-muted"
-        placeholder="Type a message..."
+        placeholder={placeholderText}
         value={message}
         onChange={onChange || ((e) => setLocalMessage(e.target.value))}
         disabled={disabled || sending}

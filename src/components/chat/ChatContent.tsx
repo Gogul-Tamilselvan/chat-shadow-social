@@ -6,7 +6,7 @@ import { ChatRoomHeader } from "./ChatRoomHeader";
 import { ChatMessageList } from "./ChatMessageList";
 import { MessageInput } from "@/components/MessageInput";
 import { ChatWelcome } from "./ChatWelcome";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { deleteOldMessages } from "@/lib/messageUtils";
 import { toast } from "@/components/ui/sonner";
 import { useChat } from "@/contexts/ChatContext";
@@ -25,6 +25,7 @@ export function ChatContent({
   loadingMessages
 }: ChatContentProps) {
   const { privateChats } = useChat();
+  const [displayMessages, setDisplayMessages] = useState<Message[]>([]);
   
   // Auto-delete messages older than 1 hour
   useEffect(() => {
@@ -49,21 +50,23 @@ export function ChatContent({
     return () => clearInterval(interval);
   }, []);
 
+  // Update displayed messages based on selected context (room or private chat)
+  useEffect(() => {
+    if (selectedUser && privateChats[selectedUser.id]) {
+      console.log(`Displaying ${privateChats[selectedUser.id].length} private messages with ${selectedUser.displayName}`);
+      setDisplayMessages(privateChats[selectedUser.id]);
+    } else if (currentRoom) {
+      console.log(`Displaying ${messages.length} room messages from ${currentRoom.name}`);
+      setDisplayMessages(messages);
+    } else {
+      console.log('No messages to display');
+      setDisplayMessages([]);
+    }
+  }, [currentRoom, selectedUser, messages, privateChats]);
+
   // If there's no room or user selected, show welcome screen
   if (!currentRoom && !selectedUser) {
     return <ChatWelcome />;
-  }
-
-  // Determine which messages to display (room messages or private messages)
-  let displayMessages = messages;
-  
-  // For private chat, get messages from privateChats
-  if (selectedUser && privateChats[selectedUser.id]) {
-    console.log(`Displaying ${privateChats[selectedUser.id].length} private messages with ${selectedUser.displayName}`);
-    displayMessages = privateChats[selectedUser.id];
-  } else if (selectedUser) {
-    console.log(`No messages found for user ${selectedUser.id}`);
-    displayMessages = []; // Ensure empty array if no messages exist yet
   }
 
   return (
