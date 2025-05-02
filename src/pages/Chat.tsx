@@ -22,19 +22,14 @@ const Chat = () => {
     messages, 
     selectedUser,
     setSelectedUser,
-    privateChats
+    privateChats,
+    loadingMessages
   } = useChat();
   
   const isMobile = useIsMobile();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [loadingMessages, setLoadingMessages] = useState(false);
   
-  // Determine which messages to display based on selection
-  const displayMessages = selectedUser && !currentRoom && privateChats[selectedUser.id] 
-    ? privateChats[selectedUser.id]
-    : messages;
-
   const handleLogout = async () => {
     try {
       await logout();
@@ -99,7 +94,7 @@ const Chat = () => {
           <ChatContent 
             currentRoom={currentRoom}
             selectedUser={selectedUser}
-            messages={displayMessages}
+            messages={messages}
             loadingMessages={loadingMessages}
           />
         </div>

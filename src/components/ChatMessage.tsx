@@ -11,7 +11,6 @@ import {
   ContextMenuTrigger
 } from "@/components/ui/context-menu";
 import { MessageSquare, UserPlus, Check } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
 import { checkAreFriends, sendFriendRequest } from "@/lib/friendRequests";
 import { toast } from "@/components/ui/sonner";
@@ -24,7 +23,6 @@ export interface ChatMessageProps {
 
 export function ChatMessage({ message, isMine, onStartPrivateChat }: ChatMessageProps) {
   const { currentUser } = useAuth();
-  const { toast: hookToast } = useToast();
   const [isFriend, setIsFriend] = useState(false);
   const [isPendingRequest, setIsPendingRequest] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -71,8 +69,8 @@ export function ChatMessage({ message, isMine, onStartPrivateChat }: ChatMessage
   
   // Handle starting a private chat
   const handleStartPrivateChat = () => {
-    if (onStartPrivateChat && message.senderId) {
-      console.log("Starting private chat with:", message.senderId);
+    if (onStartPrivateChat && message.senderId && message.senderId !== currentUser?.id) {
+      console.log("Starting private chat from message with:", message.senderId);
       onStartPrivateChat(message.senderId);
     }
   };
@@ -84,17 +82,17 @@ export function ChatMessage({ message, isMine, onStartPrivateChat }: ChatMessage
         isOwnMessage ? "flex-row-reverse" : "flex-row"
       )}
     >
-      <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <Avatar className="w-8 h-8 cursor-pointer">
-            <AvatarImage src={message.senderPhotoURL || ""} />
-            <AvatarFallback className="bg-secondary text-xs">
-              {message.senderName?.charAt(0) || "?"}
-            </AvatarFallback>
-          </Avatar>
-        </ContextMenuTrigger>
-        
-        {!isOwnMessage && (
+      {!isOwnMessage ? (
+        <ContextMenu>
+          <ContextMenuTrigger asChild>
+            <Avatar className="w-8 h-8 cursor-pointer">
+              <AvatarImage src={message.senderPhotoURL || ""} />
+              <AvatarFallback className="bg-secondary text-xs">
+                {message.senderName?.charAt(0) || "?"}
+              </AvatarFallback>
+            </Avatar>
+          </ContextMenuTrigger>
+          
           <ContextMenuContent className="w-48">
             {isFriend ? (
               <ContextMenuItem onClick={handleStartPrivateChat}>
@@ -113,8 +111,15 @@ export function ChatMessage({ message, isMine, onStartPrivateChat }: ChatMessage
               </ContextMenuItem>
             )}
           </ContextMenuContent>
-        )}
-      </ContextMenu>
+        </ContextMenu>
+      ) : (
+        <Avatar className="w-8 h-8">
+          <AvatarImage src={message.senderPhotoURL || ""} />
+          <AvatarFallback className="bg-secondary text-xs">
+            {message.senderName?.charAt(0) || "?"}
+          </AvatarFallback>
+        </Avatar>
+      )}
       
       <div className={cn("flex flex-col max-w-[80%]", isOwnMessage ? "items-end" : "items-start")}>
         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">

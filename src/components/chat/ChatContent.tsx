@@ -58,8 +58,12 @@ export function ChatContent({
   let displayMessages = messages;
   
   // For private chat, get messages from privateChats
-  if (selectedUser && !currentRoom && privateChats[selectedUser.id]) {
+  if (selectedUser && privateChats[selectedUser.id]) {
+    console.log(`Displaying ${privateChats[selectedUser.id].length} private messages with ${selectedUser.displayName}`);
     displayMessages = privateChats[selectedUser.id];
+  } else if (selectedUser) {
+    console.log(`No messages found for user ${selectedUser.id}`);
+    displayMessages = []; // Ensure empty array if no messages exist yet
   }
 
   return (

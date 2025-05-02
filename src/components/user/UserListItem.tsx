@@ -5,7 +5,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { MessageSquare, UserPlus, Wifi, WifiOff } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,7 +33,6 @@ export function UserListItem({
   onSendFriendRequest,
   loading
 }: UserListItemProps) {
-  const { toast: hookToast } = useToast();
   const [isActionOpen, setIsActionOpen] = useState(false);
   const { setCurrentRoom, setSelectedUser } = useChat();
 
@@ -70,6 +68,7 @@ export function UserListItem({
     if (isFriend) {
       // Clear current room when starting private chat
       setCurrentRoom(null);
+      setSelectedUser(user);
       onSelect(user);
       setIsActionOpen(false);
       console.log("Starting private chat with:", user.displayName);
@@ -83,66 +82,32 @@ export function UserListItem({
 
   return (
     <div className="flex items-center space-x-1">
-      <DropdownMenu open={isActionOpen} onOpenChange={setIsActionOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "flex-1 justify-start font-normal gap-2",
-              isSelected
-                ? "bg-accent text-accent-foreground"
-                : "hover:bg-muted",
-              !isFriend && "opacity-70"
-            )}
-            onClick={handleClick}
-          >
-            <Avatar className="h-6 w-6">
-              <AvatarImage src={user.photoURL || ""} />
-              <AvatarFallback className="text-xs">
-                {user.displayName?.charAt(0) || "?"}
-              </AvatarFallback>
-            </Avatar>
-            <span className="truncate">{user.displayName}</span>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={cn(
+          "flex-1 justify-start font-normal gap-2",
+          isSelected
+            ? "bg-accent text-accent-foreground"
+            : "hover:bg-muted",
+          !isFriend && "opacity-70"
+        )}
+        onClick={handleClick}
+      >
+        <Avatar className="h-6 w-6">
+          <AvatarImage src={user.photoURL || ""} />
+          <AvatarFallback className="text-xs">
+            {user.displayName?.charAt(0) || "?"}
+          </AvatarFallback>
+        </Avatar>
+        <span className="truncate">{user.displayName}</span>
 
-            {user.online ? (
-              <Wifi className="ml-auto h-4 w-4 text-green-500" />
-            ) : (
-              <WifiOff className="ml-auto h-4 w-4 text-gray-400" />
-            )}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48 p-0 z-50 bg-background">
-          <div className="py-1">
-            {isFriend ? (
-              <DropdownMenuItem 
-                className="w-full justify-start rounded-none h-9" 
-                onClick={handleSelectUser}
-              >
-                <MessageSquare className="h-4 w-4 mr-2" />
-                <span>Send Message</span>
-              </DropdownMenuItem>
-            ) : !isPending ? (
-              <DropdownMenuItem 
-                className="w-full justify-start rounded-none h-9" 
-                onClick={handleFriendRequest} 
-                disabled={loading}
-              >
-                <UserPlus className="h-4 w-4 mr-2" />
-                <span>Send Friend Request</span>
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem 
-                className="w-full justify-start rounded-none h-9" 
-                disabled
-              >
-                <UserPlus className="h-4 w-4 mr-2 opacity-50" />
-                <span>Request Pending</span>
-              </DropdownMenuItem>
-            )}
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        {user.online ? (
+          <Wifi className="ml-auto h-4 w-4 text-green-500" />
+        ) : (
+          <WifiOff className="ml-auto h-4 w-4 text-gray-400" />
+        )}
+      </Button>
 
       {isFriend && (
         <Button
