@@ -15,7 +15,7 @@ interface ChatMessageListProps {
 
 export function ChatMessageList({ messages, loadingMessages }: ChatMessageListProps) {
   const { currentUser } = useAuth();
-  const { setSelectedUser, users, setCurrentRoom } = useChat();
+  const { setSelectedUser, users, setCurrentRoom, currentRoom, selectedUser } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
   const scrollToBottom = () => {
@@ -43,6 +43,17 @@ export function ChatMessageList({ messages, loadingMessages }: ChatMessageListPr
       console.error("Could not find user with ID:", userId);
     }
   };
+  
+  // Debug purpose
+  useEffect(() => {
+    if (selectedUser) {
+      console.log("Current chat mode: Private chat with", selectedUser.displayName);
+    } else if (currentRoom) {
+      console.log("Current chat mode: Room", currentRoom.name);
+    } else {
+      console.log("Current chat mode: None");
+    }
+  }, [selectedUser, currentRoom]);
   
   if (loadingMessages) {
     return (

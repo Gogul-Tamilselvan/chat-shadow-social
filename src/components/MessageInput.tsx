@@ -28,7 +28,7 @@ export function MessageInput({
   disabled 
 }: MessageInputProps) {
   const [localMessage, setLocalMessage] = useState("");
-  const { sendMessage } = useChat();
+  const { sendMessage, selectedUser } = useChat();
   const [sending, setSending] = useState(false);
   const { theme } = useTheme();
   const [showGifPicker, setShowGifPicker] = useState(false);
@@ -56,12 +56,15 @@ export function MessageInput({
     
     setSending(true);
     try {
+      // Use selectedUser.id as fallback for receiverId
+      const actualReceiverId = receiverId || selectedUser?.id;
+
       // Send the GIF URL as a message
-      console.log(`Sending GIF: roomId=${roomId}, receiverId=${receiverId}`);
-      await sendMessage(gifUrl, roomId, receiverId, true);
+      console.log(`Sending GIF: roomId=${roomId}, receiverId=${actualReceiverId}`);
+      await sendMessage(gifUrl, roomId, actualReceiverId, true);
       
       // Show a success toast for private messages
-      if (receiverId) {
+      if (actualReceiverId) {
         toast.success("GIF sent", {
           duration: 2000,
         });
@@ -89,8 +92,11 @@ export function MessageInput({
     
     setSending(true);
     try {
-      console.log(`Sending message: roomId=${roomId}, receiverId=${receiverId}`);
-      await sendMessage(message, roomId, receiverId);
+      // Use selectedUser.id as fallback for receiverId
+      const actualReceiverId = receiverId || selectedUser?.id;
+      
+      console.log(`Sending message: roomId=${roomId}, receiverId=${actualReceiverId}`);
+      await sendMessage(message, roomId, actualReceiverId);
       
       // Only clear local state if not using external state
       if (value === undefined) {
@@ -98,7 +104,7 @@ export function MessageInput({
       }
       
       // Show a success toast for private messages
-      if (receiverId) {
+      if (actualReceiverId) {
         toast.success("Message sent", {
           duration: 2000,
         });
@@ -114,7 +120,7 @@ export function MessageInput({
   };
 
   // Create placeholder text based on context
-  const placeholderText = receiverId 
+  const placeholderText = receiverId || selectedUser
     ? "Type a private message..." 
     : "Type a message...";
 

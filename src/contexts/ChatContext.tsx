@@ -119,7 +119,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         setRooms(roomsList);
         setDefaultRoom(defaultRoomData);
         
-        if (!currentRoom && defaultRoomData) {
+        // Only set current room to default if no room or user is selected
+        if (!currentRoom && !selectedUser && defaultRoomData) {
           setCurrentRoom(defaultRoomData);
         }
       },
@@ -129,7 +130,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     );
     
     return () => unsubscribe();
-  }, [currentUser, currentRoom]);
+  }, [currentUser, currentRoom, selectedUser]);
 
   // Fetch users from Firestore
   useEffect(() => {
@@ -227,10 +228,14 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
 
   // Load messages from room - using Realtime DB
   useEffect(() => {
+    if (!currentUser) return;
     if (!currentRoom) {
       setMessages([]);
       return;
     }
+    
+    // If we're displaying a private chat, don't load room messages
+    if (selectedUser) return;
 
     setLoadingMessages(true);
 
@@ -258,12 +263,13 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     });
 
     return () => unsubscribe();
-  }, [currentRoom]);
+  }, [currentRoom, currentUser, selectedUser]);
 
   // Load private messages - using Realtime DB
   useEffect(() => {
     if (!currentUser) return;
     if (!selectedUser) {
+      // Clear private chats when no user is selected
       return;
     }
 

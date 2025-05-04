@@ -52,8 +52,13 @@ const Chat = () => {
       } else {
         console.log("No private messages found for this user");
       }
+      // Make sure we don't have both user and room selected
+      if (currentRoom) {
+        console.log("Both user and room selected, clearing room");
+        setCurrentRoom(null);
+      }
     }
-  }, [selectedUser, privateChats]);
+  }, [selectedUser, privateChats, currentRoom, setCurrentRoom]);
 
   return (
     <div className="flex h-screen bg-background dark:bg-background overflow-hidden">
