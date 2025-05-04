@@ -213,7 +213,11 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       if (snapshot.exists()) {
         const messagesData = snapshot.val();
         Object.keys(messagesData).forEach((messageId) => {
-          messagesList.push({ id: messageId, ...messagesData[messageId] });
+          messagesList.push({ 
+            id: messageId, 
+            ...messagesData[messageId],
+            roomId: currentRoom.id // Ensure roomId is set
+          });
         });
       }
 
@@ -221,7 +225,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       setMessages(messagesList);
       setLoadingMessages(false);
     }, (error) => {
-      console.error("Error fetching messages:", error);
+      console.error("Error fetching room messages:", error);
       setLoadingMessages(false);
     });
 
@@ -232,7 +236,6 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!currentUser) return;
     if (!selectedUser) {
-      // Clear private chats when no user selected
       return;
     }
 
@@ -246,7 +249,11 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       if (snapshot.exists()) {
         const messagesData = snapshot.val();
         Object.keys(messagesData).forEach((messageId) => {
-          messagesList.push({ id: messageId, ...messagesData[messageId] });
+          messagesList.push({ 
+            id: messageId, 
+            ...messagesData[messageId],
+            receiverId: selectedUser.id // Ensure receiverId is set
+          });
         });
       }
       
@@ -327,17 +334,22 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       isGif
     };
 
-    console.log(`Sending message: roomId=${roomId}, receiverId=${receiverId}`);
+    console.log(`Sending message: roomId=${roomId}, receiverId=${receiverId}, isGif=${isGif}`);
 
     try {
       if (roomId) {
         // Send message to a room
         const messageRef = ref(db, `messages/rooms/${roomId}`);
-        await push(messageRef, messageData);
+        await push(messageRef, {
+          ...messageData,
+          roomId // Add roomId to message data for room messages
+        });
         console.log(`Message sent to room: ${roomId}`);
       } else if (receiverId) {
-        // Send private message - don't include in any room
+        // Send private message - store in private messages path
         console.log(`Sending private message to ${receiverId}`);
+        
+        // Create messages in both sender's and receiver's paths
         const senderRef = ref(db, `messages/private/${currentUser.id}/${receiverId}`);
         const receiverRef = ref(db, `messages/private/${receiverId}/${currentUser.id}`);
         
@@ -346,15 +358,14 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         const messageId = newMessageRef.key;
         
         if (messageId) {
-          // Same message appears in both sender and receiver paths
-          const messageWithData = {
+          const privateMessageData = {
             ...messageData,
-            id: messageId,
-            receiverId // Add receiver ID to help identify it's a private message
+            receiverId // Add receiverId to message data for private messages
           };
           
-          await set(ref(db, `messages/private/${currentUser.id}/${receiverId}/${messageId}`), messageData);
-          await set(ref(db, `messages/private/${receiverId}/${currentUser.id}/${messageId}`), messageData);
+          // Save the same message to both sender and receiver paths
+          await set(ref(db, `messages/private/${currentUser.id}/${receiverId}/${messageId}`), privateMessageData);
+          await set(ref(db, `messages/private/${receiverId}/${currentUser.id}/${messageId}`), privateMessageData);
           
           console.log(`Private message sent successfully with ID: ${messageId}`);
         }
