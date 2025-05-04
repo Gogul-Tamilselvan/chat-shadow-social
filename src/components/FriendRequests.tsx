@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getPendingFriendRequests, respondToFriendRequest } from '@/lib/friendRequests';
@@ -6,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Check, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, doc, getDoc } from 'firebase/firestore';
 import { firestore } from '@/lib/firebase';
 import { User } from '@/types/user';
 import { FriendRequestStatus } from '@/lib/friendRequests';
@@ -37,21 +36,19 @@ export function FriendRequests() {
     const unsubscribe = onSnapshot(requestsQuery, async (snapshot) => {
       const pendingRequests: FriendRequest[] = [];
       
-      for (const doc of snapshot.docs) {
-        const data = doc.data();
+      for (const document of snapshot.docs) {
+        const data = document.data();
         
         // Get the sender's user details
         try {
-          const userSnapshot = await firestore
-            .collection('users')
-            .doc(data.senderId)
-            .get();
+          const userRef = doc(firestore, 'users', data.senderId);
+          const userSnapshot = await getDoc(userRef);
           
           if (userSnapshot.exists()) {
             const userData = userSnapshot.data();
             
             pendingRequests.push({
-              id: doc.id,
+              id: document.id,
               senderId: data.senderId,
               timestamp: data.timestamp,
               senderDetails: userData ? {
@@ -61,7 +58,7 @@ export function FriendRequests() {
             });
           } else {
             pendingRequests.push({
-              id: doc.id,
+              id: document.id,
               senderId: data.senderId,
               timestamp: data.timestamp
             });
@@ -69,7 +66,7 @@ export function FriendRequests() {
         } catch (error) {
           console.error("Error fetching user details:", error);
           pendingRequests.push({
-            id: doc.id,
+            id: document.id,
             senderId: data.senderId,
             timestamp: data.timestamp
           });

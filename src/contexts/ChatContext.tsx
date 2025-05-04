@@ -13,7 +13,9 @@ import {
   orderBy,
   addDoc,
   updateDoc,
-  deleteDoc
+  deleteDoc,
+  getDocs,
+  writeBatch
 } from "firebase/firestore";
 import { db, firestore } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
@@ -325,7 +327,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       const roomsCollection = collection(firestore, "rooms");
       const snapshot = await getDocs(roomsCollection);
       
-      const batch = firestore.batch();
+      const batch = writeBatch(firestore);
       
       snapshot.forEach((document) => {
         const roomRef = doc(firestore, "rooms", document.id);
