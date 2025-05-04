@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useChat } from "@/contexts/ChatContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SendIcon, Smile, Gif } from "lucide-react";
+import { SendIcon, Smile, Image } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import EmojiPicker, { Theme, EmojiClickData } from "emoji-picker-react";
 import { useTheme } from "next-themes";
@@ -156,7 +156,7 @@ export function MessageInput({
             variant="ghost"
             className="text-muted-foreground hover:text-primary"
           >
-            <Gif className="h-5 w-5" />
+            <Image className="h-5 w-5" />
           </Button>
         </PopoverTrigger>
         <PopoverContent 
