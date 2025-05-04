@@ -1,143 +1,115 @@
 
-import { useAuth } from "@/contexts/AuthContext";
 import { Message } from "@/contexts/ChatContext";
-import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { format } from "date-fns";
+import { Card } from "@/components/ui/card";
 import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger
-} from "@/components/ui/context-menu";
-import { MessageSquare, UserPlus, Check } from "lucide-react";
-import { useState, useEffect } from "react";
-import { checkAreFriends, sendFriendRequest } from "@/lib/friendRequests";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/components/ui/sonner";
+import { MoreHorizontal, MessageSquare } from "lucide-react";
 
-export interface ChatMessageProps {
+interface ChatMessageProps {
   message: Message;
-  isMine?: boolean;
+  isMine: boolean;
   onStartPrivateChat?: (userId: string) => void;
 }
 
-export function ChatMessage({ message, isMine, onStartPrivateChat }: ChatMessageProps) {
+export const ChatMessage = ({ message, isMine, onStartPrivateChat }: ChatMessageProps) => {
   const { currentUser } = useAuth();
-  const [isFriend, setIsFriend] = useState(false);
-  const [isPendingRequest, setIsPendingRequest] = useState(false);
-  const [loading, setLoading] = useState(false);
-  
-  // Use provided isMine prop or calculate it if not provided
-  const isOwnMessage = isMine !== undefined ? isMine : (currentUser && message.senderId === currentUser.id);
-  
-  // Check friendship status on component mount
-  useEffect(() => {
-    const checkFriendStatus = async () => {
-      if (!currentUser || message.senderId === currentUser.id) return;
-      
-      try {
-        const areFriends = await checkAreFriends(currentUser.id, message.senderId);
-        setIsFriend(areFriends);
-      } catch (error) {
-        console.error("Error checking friend status:", error);
-      }
-    };
-    
-    checkFriendStatus();
-  }, [currentUser, message.senderId]);
-  
-  // Handle send friend request
-  const handleSendFriendRequest = async () => {
-    if (!currentUser || !message.senderId || isOwnMessage) return;
-    
-    setLoading(true);
-    try {
-      await sendFriendRequest(currentUser.id, message.senderId);
-      setIsPendingRequest(true);
-      
-      toast.success("Friend request sent", {
-        description: "They'll need to accept your request before you can chat"
-      });
-    } catch (error: any) {
-      toast.error("Error", {
-        description: error.message || "Failed to send friend request"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-  
-  // Handle starting a private chat
-  const handleStartPrivateChat = () => {
-    if (onStartPrivateChat && message.senderId && message.senderId !== currentUser?.id) {
-      console.log("Starting private chat from message with:", message.senderId);
+  const formattedTime = new Date(message.timestamp).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const handleContextMenuItemClick = (action: string) => {
+    if (action === "copy") {
+      navigator.clipboard.writeText(message.text);
+      toast.success("Message copied to clipboard");
+    } else if (action === "private" && onStartPrivateChat && message.senderId !== currentUser?.id) {
       onStartPrivateChat(message.senderId);
     }
   };
 
+  const renderMessageContent = () => {
+    if (message.isGif) {
+      return (
+        <div className="mt-2 overflow-hidden rounded-lg">
+          <img 
+            src={message.text} 
+            alt="GIF" 
+            className="max-w-full max-h-60 object-contain rounded-lg"
+            loading="lazy"
+          />
+        </div>
+      );
+    }
+    
+    return <p className="mt-1">{message.text}</p>;
+  };
+  
   return (
     <div
       className={cn(
-        "flex gap-3 mb-4 message-appear",
-        isOwnMessage ? "flex-row-reverse" : "flex-row"
+        "flex gap-3 items-start",
+        isMine && "flex-row-reverse"
       )}
     >
-      {!isOwnMessage ? (
-        <ContextMenu>
-          <ContextMenuTrigger asChild>
-            <Avatar className="w-8 h-8 cursor-pointer">
-              <AvatarImage src={message.senderPhotoURL || ""} />
-              <AvatarFallback className="bg-secondary text-xs">
-                {message.senderName?.charAt(0) || "?"}
-              </AvatarFallback>
-            </Avatar>
-          </ContextMenuTrigger>
+      <Avatar className="w-8 h-8">
+        {message.senderPhotoURL && (
+          <AvatarImage src={message.senderPhotoURL} />
+        )}
+        <AvatarFallback>
+          {message.senderName?.charAt(0) || "?"}
+        </AvatarFallback>
+      </Avatar>
+
+      <div className={cn("flex flex-col", isMine && "items-end")}>
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium">{message.senderName}</span>
+          <span className="text-xs text-muted-foreground">{formattedTime}</span>
           
-          <ContextMenuContent className="w-48">
-            {isFriend ? (
-              <ContextMenuItem onClick={handleStartPrivateChat}>
-                <MessageSquare className="mr-2 h-4 w-4" />
-                <span>Private Chat</span>
-              </ContextMenuItem>
-            ) : isPendingRequest ? (
-              <ContextMenuItem disabled>
-                <Check className="mr-2 h-4 w-4 opacity-50" />
-                <span>Request Sent</span>
-              </ContextMenuItem>
-            ) : (
-              <ContextMenuItem onClick={handleSendFriendRequest} disabled={loading}>
-                <UserPlus className="mr-2 h-4 w-4" />
-                <span>Send Friend Request</span>
-              </ContextMenuItem>
-            )}
-          </ContextMenuContent>
-        </ContextMenu>
-      ) : (
-        <Avatar className="w-8 h-8">
-          <AvatarImage src={message.senderPhotoURL || ""} />
-          <AvatarFallback className="bg-secondary text-xs">
-            {message.senderName?.charAt(0) || "?"}
-          </AvatarFallback>
-        </Avatar>
-      )}
-      
-      <div className={cn("flex flex-col max-w-[80%]", isOwnMessage ? "items-end" : "items-start")}>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-          <span className="font-medium">{message.senderName}</span>
-          <span>{format(new Date(message.timestamp), "p")}</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 rounded-full"
+              >
+                <MoreHorizontal className="h-3 w-3" />
+                <span className="sr-only">More options</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleContextMenuItemClick("copy")}>
+                Copy text
+              </DropdownMenuItem>
+              {!isMine && onStartPrivateChat && (
+                <DropdownMenuItem onClick={() => handleContextMenuItemClick("private")}>
+                  <MessageSquare className="h-3 w-3 mr-2" />
+                  Message {message.senderName}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         
-        <div
+        <Card
           className={cn(
-            "rounded-lg py-2 px-3",
-            isOwnMessage 
-              ? "bg-accent text-accent-foreground rounded-tr-none"
-              : "bg-muted text-muted-foreground rounded-tl-none"
+            "px-3 py-2 max-w-xs md:max-w-md",
+            isMine
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted"
           )}
         >
-          {message.text}
-        </div>
+          {renderMessageContent()}
+        </Card>
       </div>
     </div>
   );
-}
+};

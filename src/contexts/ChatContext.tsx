@@ -1,4 +1,3 @@
-
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { ref, onValue, push, set, remove, get, update } from "firebase/database";
 import { db, firestore } from "@/lib/firebase";
@@ -25,6 +24,7 @@ export interface Message {
   timestamp: string;
   roomId?: string;
   receiverId?: string;
+  isGif?: boolean;
 }
 
 interface ChatContextType {
@@ -41,7 +41,7 @@ interface ChatContextType {
   createRoom: (name: string, description: string) => Promise<void>;
   setRoomAsDefault: (roomId: string) => Promise<void>;
   deleteRoom: (roomId: string) => Promise<void>;
-  sendMessage: (text: string, roomId?: string, receiverId?: string) => Promise<void>;
+  sendMessage: (text: string, roomId?: string, receiverId?: string, isGif?: boolean) => Promise<void>;
   setCurrentRoom: (room: Room | null) => void;
   setSelectedUser: (user: User | null) => void;
   refreshUsers: () => Promise<void>;
@@ -313,7 +313,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const sendMessage = async (text: string, roomId?: string, receiverId?: string) => {
+  const sendMessage = async (text: string, roomId?: string, receiverId?: string, isGif: boolean = false) => {
     if (!currentUser) return;
 
     const timestamp = new Date().toISOString();
@@ -323,6 +323,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       senderName: currentUser.displayName || "Anonymous",
       senderPhotoURL: currentUser.photoURL,
       timestamp,
+      isGif
     };
 
     if (roomId) {

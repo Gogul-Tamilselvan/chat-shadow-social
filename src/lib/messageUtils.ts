@@ -27,19 +27,43 @@ export const deleteOldMessages = async (hours: number = 1) => {
       deletePromises.push(deleteDoc(doc(firestore, "messages", docSnapshot.id)));
     });
     
-    // Delete from Realtime Database messages
-    const rtdbMessagesRef = ref(db, "messages");
-    const rtdbSnapshot = await get(rtdbMessagesRef);
+    // Delete from Realtime Database room messages
+    const roomsRef = ref(db, "messages/rooms");
+    const roomsSnapshot = await get(roomsRef);
     
-    if (rtdbSnapshot.exists()) {
-      const messagesData = rtdbSnapshot.val();
-      for (const messageId in messagesData) {
-        const messageTimestamp = messagesData[messageId].timestamp;
+    if (roomsSnapshot.exists()) {
+      const rooms = roomsSnapshot.val();
+      
+      for (const roomId in rooms) {
+        const roomMessages = rooms[roomId];
         
-        if (messageTimestamp) {
-          const messageDate = new Date(messageTimestamp);
-          if (messageDate < expirationTime) {
-            deletePromises.push(remove(ref(db, `messages/${messageId}`)));
+        for (const messageId in roomMessages) {
+          const message = roomMessages[messageId];
+          if (message.timestamp && new Date(message.timestamp) < expirationTime) {
+            deletePromises.push(remove(ref(db, `messages/rooms/${roomId}/${messageId}`)));
+          }
+        }
+      }
+    }
+    
+    // Delete from Realtime Database private messages
+    const privateMessagesRef = ref(db, "messages/private");
+    const privateSnapshot = await get(privateMessagesRef);
+    
+    if (privateSnapshot.exists()) {
+      const users = privateSnapshot.val();
+      
+      for (const userId in users) {
+        const userChats = users[userId];
+        
+        for (const chatPartnerId in userChats) {
+          const messages = userChats[chatPartnerId];
+          
+          for (const messageId in messages) {
+            const message = messages[messageId];
+            if (message.timestamp && new Date(message.timestamp) < expirationTime) {
+              deletePromises.push(remove(ref(db, `messages/private/${userId}/${chatPartnerId}/${messageId}`)));
+            }
           }
         }
       }

@@ -3,11 +3,12 @@ import { useState } from "react";
 import { useChat } from "@/contexts/ChatContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SendIcon, Smile } from "lucide-react";
+import { SendIcon, Smile, Gif } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import EmojiPicker, { Theme, EmojiClickData } from "emoji-picker-react";
 import { useTheme } from "next-themes";
 import { toast } from "@/components/ui/sonner";
+import { GifPicker } from "@/components/GifPicker";
 
 export interface MessageInputProps {
   roomId?: string;
@@ -30,6 +31,7 @@ export function MessageInput({
   const { sendMessage } = useChat();
   const [sending, setSending] = useState(false);
   const { theme } = useTheme();
+  const [showGifPicker, setShowGifPicker] = useState(false);
   
   const message = value !== undefined ? value : localMessage;
   
@@ -47,6 +49,31 @@ export function MessageInput({
 
   const handleEmojiClick = (emojiData: EmojiClickData) => {
     handleSetMessage(message + emojiData.emoji);
+  };
+
+  const handleGifSelect = async (gifUrl: string) => {
+    setShowGifPicker(false);
+    
+    setSending(true);
+    try {
+      // Send the GIF URL as a message
+      console.log(`Sending GIF: roomId=${roomId}, receiverId=${receiverId}`);
+      await sendMessage(gifUrl, roomId, receiverId, true);
+      
+      // Show a success toast for private messages
+      if (receiverId) {
+        toast.success("GIF sent", {
+          duration: 2000,
+        });
+      }
+    } catch (error) {
+      console.error("Error sending GIF:", error);
+      toast.error("Failed to send GIF", {
+        duration: 3000,
+      });
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -118,6 +145,26 @@ export function MessageInput({
             width={320}
             height={400}
           />
+        </PopoverContent>
+      </Popover>
+      
+      <Popover open={showGifPicker} onOpenChange={setShowGifPicker}>
+        <PopoverTrigger asChild>
+          <Button 
+            type="button" 
+            size="icon" 
+            variant="ghost"
+            className="text-muted-foreground hover:text-primary"
+          >
+            <Gif className="h-5 w-5" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent 
+          side="top" 
+          align="start" 
+          className="p-0 border-none mb-1 w-[320px]"
+        >
+          <GifPicker onGifSelect={handleGifSelect} />
         </PopoverContent>
       </Popover>
       
