@@ -52,10 +52,13 @@ export function ChatContent({
 
   // Update displayed messages based on selected context (room or private chat)
   useEffect(() => {
-    if (selectedUser && privateChats[selectedUser.id]) {
-      console.log(`Displaying ${privateChats[selectedUser.id].length} private messages with ${selectedUser.displayName}`);
-      setDisplayMessages(privateChats[selectedUser.id]);
+    if (selectedUser) {
+      // We're in a private chat
+      const privateMessagesForUser = privateChats[selectedUser.id] || [];
+      console.log(`Displaying ${privateMessagesForUser.length} private messages with ${selectedUser.displayName}`);
+      setDisplayMessages(privateMessagesForUser);
     } else if (currentRoom) {
+      // We're in a room chat
       console.log(`Displaying ${messages.length} room messages from ${currentRoom.name}`);
       setDisplayMessages(messages);
     } else {

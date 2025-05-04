@@ -1,3 +1,4 @@
+
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { ref, onValue, push, set, remove, get, update } from "firebase/database";
 import { db, firestore } from "@/lib/firebase";
@@ -326,27 +327,41 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       isGif
     };
 
-    if (roomId) {
-      // Send message to a room
-      const messageRef = ref(db, `messages/rooms/${roomId}`);
-      await push(messageRef, messageData);
-    } else if (receiverId) {
-      // Send private message
-      console.log(`Sending private message to ${receiverId}`);
-      const senderRef = ref(db, `messages/private/${currentUser.id}/${receiverId}`);
-      const receiverRef = ref(db, `messages/private/${receiverId}/${currentUser.id}`);
-      
-      // Create a new message with the same ID in both user paths
-      const newMessageRef = push(senderRef);
-      const messageId = newMessageRef.key;
-      
-      if (messageId) {
-        // Same message appears in both sender and receiver paths
-        await set(ref(db, `messages/private/${currentUser.id}/${receiverId}/${messageId}`), messageData);
-        await set(ref(db, `messages/private/${receiverId}/${currentUser.id}/${messageId}`), messageData);
+    console.log(`Sending message: roomId=${roomId}, receiverId=${receiverId}`);
+
+    try {
+      if (roomId) {
+        // Send message to a room
+        const messageRef = ref(db, `messages/rooms/${roomId}`);
+        await push(messageRef, messageData);
+        console.log(`Message sent to room: ${roomId}`);
+      } else if (receiverId) {
+        // Send private message - don't include in any room
+        console.log(`Sending private message to ${receiverId}`);
+        const senderRef = ref(db, `messages/private/${currentUser.id}/${receiverId}`);
+        const receiverRef = ref(db, `messages/private/${receiverId}/${currentUser.id}`);
         
-        console.log(`Message sent successfully with ID: ${messageId}`);
+        // Create a new message with the same ID in both user paths
+        const newMessageRef = push(senderRef);
+        const messageId = newMessageRef.key;
+        
+        if (messageId) {
+          // Same message appears in both sender and receiver paths
+          const messageWithData = {
+            ...messageData,
+            id: messageId,
+            receiverId // Add receiver ID to help identify it's a private message
+          };
+          
+          await set(ref(db, `messages/private/${currentUser.id}/${receiverId}/${messageId}`), messageData);
+          await set(ref(db, `messages/private/${receiverId}/${currentUser.id}/${messageId}`), messageData);
+          
+          console.log(`Private message sent successfully with ID: ${messageId}`);
+        }
       }
+    } catch (error) {
+      console.error("Error sending message:", error);
+      throw error;
     }
   };
 

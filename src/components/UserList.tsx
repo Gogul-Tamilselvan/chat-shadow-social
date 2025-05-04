@@ -24,7 +24,7 @@ export function UserList() {
   const { 
     friendsList, 
     pendingRequests, 
-    loading, 
+    loading: friendsLoading, 
     handleSendFriendRequest 
   } = useFriendships(users);
 
@@ -56,7 +56,7 @@ export function UserList() {
   };
 
   // Show spinner while loading
-  if (loading) {
+  if (friendsLoading) {
     return (
       <div className="px-3 py-2 flex flex-col items-center justify-center h-[calc(100vh-14rem)]">
         <Spinner size="md" className="mb-4" />
@@ -101,28 +101,76 @@ export function UserList() {
           </TabsTrigger>
           <TabsTrigger value="all">All</TabsTrigger>
         </TabsList>
+        
+        <TabsContent value="friends">
+          <ScrollArea className="h-[calc(100vh-20rem)] pr-4 mt-2">
+            <div className="space-y-1">
+              {filteredUsers.length > 0 ? (
+                filteredUsers.map((user) => (
+                  <UserListItem
+                    key={user.id}
+                    user={user}
+                    isFriend={friendsList.includes(user.id)}
+                    isPending={pendingRequests.includes(user.id)}
+                    isSelected={selectedUser?.id === user.id}
+                    onSelect={handleSelectUser}
+                    onSendFriendRequest={handleSendFriendRequest}
+                    loading={friendsLoading}
+                  />
+                ))
+              ) : (
+                <UserListEmpty query={searchQuery} />
+              )}
+            </div>
+          </ScrollArea>
+        </TabsContent>
+        
+        <TabsContent value="pending">
+          <ScrollArea className="h-[calc(100vh-20rem)] pr-4 mt-2">
+            <div className="space-y-1">
+              {filteredUsers.length > 0 ? (
+                filteredUsers.map((user) => (
+                  <UserListItem
+                    key={user.id}
+                    user={user}
+                    isFriend={friendsList.includes(user.id)}
+                    isPending={pendingRequests.includes(user.id)}
+                    isSelected={selectedUser?.id === user.id}
+                    onSelect={handleSelectUser}
+                    onSendFriendRequest={handleSendFriendRequest}
+                    loading={friendsLoading}
+                  />
+                ))
+              ) : (
+                <UserListEmpty query={searchQuery} />
+              )}
+            </div>
+          </ScrollArea>
+        </TabsContent>
+        
+        <TabsContent value="all">
+          <ScrollArea className="h-[calc(100vh-20rem)] pr-4 mt-2">
+            <div className="space-y-1">
+              {filteredUsers.length > 0 ? (
+                filteredUsers.map((user) => (
+                  <UserListItem
+                    key={user.id}
+                    user={user}
+                    isFriend={friendsList.includes(user.id)}
+                    isPending={pendingRequests.includes(user.id)}
+                    isSelected={selectedUser?.id === user.id}
+                    onSelect={handleSelectUser}
+                    onSendFriendRequest={handleSendFriendRequest}
+                    loading={friendsLoading}
+                  />
+                ))
+              ) : (
+                <UserListEmpty query={searchQuery} />
+              )}
+            </div>
+          </ScrollArea>
+        </TabsContent>
       </Tabs>
-      
-      <ScrollArea className="h-[calc(100vh-20rem)] pr-4 mt-2">
-        <div className="space-y-1">
-          {filteredUsers.length > 0 ? (
-            filteredUsers.map((user) => (
-              <UserListItem
-                key={user.id}
-                user={user}
-                isFriend={friendsList.includes(user.id)}
-                isPending={pendingRequests.includes(user.id)}
-                isSelected={selectedUser?.id === user.id}
-                onSelect={handleSelectUser}
-                onSendFriendRequest={handleSendFriendRequest}
-                loading={loading}
-              />
-            ))
-          ) : (
-            <UserListEmpty query={searchQuery} />
-          )}
-        </div>
-      </ScrollArea>
     </div>
   );
 }
