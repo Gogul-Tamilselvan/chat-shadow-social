@@ -1,8 +1,21 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { ref, onValue, push, set, remove, get, update } from "firebase/database";
+import { 
+  collection, 
+  doc, 
+  setDoc, 
+  getDoc, 
+  onSnapshot, 
+  query, 
+  where,
+  Timestamp,
+  orderBy,
+  addDoc,
+  updateDoc,
+  deleteDoc
+} from "firebase/firestore";
 import { db, firestore } from "@/lib/firebase";
-import { getDocs, collection, onSnapshot, query } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
 import type { User } from "@/types/user";
 
@@ -71,37 +84,50 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const [usersError, setUsersError] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
-  // Load rooms
+  // Load rooms from Firestore
   useEffect(() => {
-    const roomsRef = ref(db, "rooms");
-    const unsubscribe = onValue(roomsRef, (snapshot) => {
-      if (!snapshot.exists()) return;
-
-      const roomsData = snapshot.val();
-      const roomsList: Room[] = [];
-      let defaultRoomData: Room | null = null;
-
-      Object.keys(roomsData).forEach((roomId) => {
-        const room = {
-          id: roomId,
-          ...roomsData[roomId],
-        };
-        roomsList.push(room);
-        if (room.isDefault) {
-          defaultRoomData = room;
+    if (!currentUser) return;
+    
+    console.log("Setting up Firestore rooms listener");
+    const roomsCollection = collection(firestore, "rooms");
+    
+    const unsubscribe = onSnapshot(
+      roomsCollection,
+      (snapshot) => {
+        const roomsList: Room[] = [];
+        let defaultRoomData: Room | null = null;
+        
+        snapshot.forEach((doc) => {
+          const roomData = doc.data();
+          const room = {
+            id: doc.id,
+            name: roomData.name,
+            description: roomData.description,
+            createdBy: roomData.createdBy,
+            createdAt: roomData.createdAt,
+            isDefault: roomData.isDefault || false
+          };
+          
+          roomsList.push(room);
+          if (room.isDefault) {
+            defaultRoomData = room;
+          }
+        });
+        
+        setRooms(roomsList);
+        setDefaultRoom(defaultRoomData);
+        
+        if (!currentRoom && defaultRoomData) {
+          setCurrentRoom(defaultRoomData);
         }
-      });
-
-      setRooms(roomsList);
-      setDefaultRoom(defaultRoomData);
-
-      if (!currentRoom && defaultRoomData) {
-        setCurrentRoom(defaultRoomData);
+      },
+      (error) => {
+        console.error("Error loading rooms:", error);
       }
-    });
-
+    );
+    
     return () => unsubscribe();
-  }, [currentRoom]);
+  }, [currentUser, currentRoom]);
 
   // Fetch users from Firestore
   useEffect(() => {
@@ -167,7 +193,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     try {
       console.log("Manually refreshing users from Firestore...");
       const usersCollection = collection(firestore, "users");
-      const snapshot = await getDocs(usersCollection);
+      const snapshot = await getDocs(query(usersCollection));
       
       const usersList: User[] = [];
       snapshot.forEach((doc) => {
@@ -197,7 +223,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  // Load messages from room
+  // Load messages from room - using Realtime DB
   useEffect(() => {
     if (!currentRoom) {
       setMessages([]);
@@ -232,7 +258,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, [currentRoom]);
 
-  // Load private messages
+  // Load private messages - using Realtime DB
   useEffect(() => {
     if (!currentUser) return;
     if (!selectedUser) {
@@ -275,49 +301,64 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
 
   const createRoom = async (name: string, description: string) => {
     if (!currentUser) return;
-
-    const roomsRef = ref(db, "rooms");
-    const newRoomRef = push(roomsRef);
-
-    await set(newRoomRef, {
-      name,
-      description,
-      createdBy: currentUser.id,
-      createdAt: new Date().toISOString(),
-      isDefault: false,
-    });
+    
+    // Create a room in Firestore
+    try {
+      const roomData = {
+        name,
+        description,
+        createdBy: currentUser.id,
+        createdAt: new Date().toISOString(),
+        isDefault: false,
+      };
+      
+      await addDoc(collection(firestore, "rooms"), roomData);
+    } catch (error) {
+      console.error("Error creating room:", error);
+      throw error;
+    }
   };
 
   const setRoomAsDefault = async (roomId: string) => {
-    const roomsRef = ref(db, "rooms");
-    const snapshot = await get(roomsRef);
-
-    if (snapshot.exists()) {
-      const roomsData = snapshot.val();
-      const updates: Record<string, any> = {};
-
-      Object.keys(roomsData).forEach((id) => {
-        updates[`${id}/isDefault`] = false;
+    try {
+      // First, clear default flag from all rooms
+      const roomsCollection = collection(firestore, "rooms");
+      const snapshot = await getDocs(roomsCollection);
+      
+      const batch = firestore.batch();
+      
+      snapshot.forEach((document) => {
+        const roomRef = doc(firestore, "rooms", document.id);
+        batch.update(roomRef, { isDefault: document.id === roomId });
       });
-
-      updates[`${roomId}/isDefault`] = true;
-      await update(roomsRef, updates);
+      
+      await batch.commit();
+    } catch (error) {
+      console.error("Error setting room as default:", error);
+      throw error;
     }
   };
 
   const deleteRoom = async (roomId: string) => {
-    const roomRef = ref(db, `rooms/${roomId}`);
-    const snapshot = await get(roomRef);
-
-    if (snapshot.exists() && snapshot.val().isDefault) {
-      throw new Error("Cannot delete the default room");
-    }
-
-    await remove(roomRef);
-    await remove(ref(db, `messages/rooms/${roomId}`));
-
-    if (currentRoom?.id === roomId) {
-      setCurrentRoom(defaultRoom);
+    try {
+      // Check if it's the default room
+      const roomDoc = await getDoc(doc(firestore, "rooms", roomId));
+      if (roomDoc.exists() && roomDoc.data().isDefault) {
+        throw new Error("Cannot delete the default room");
+      }
+      
+      // Delete the room document
+      await deleteDoc(doc(firestore, "rooms", roomId));
+      
+      // Delete room messages from Realtime DB
+      await remove(ref(db, `messages/rooms/${roomId}`));
+      
+      if (currentRoom?.id === roomId) {
+        setCurrentRoom(defaultRoom);
+      }
+    } catch (error) {
+      console.error("Error deleting room:", error);
+      throw error;
     }
   };
 
@@ -338,7 +379,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       if (roomId) {
-        // Send message to a room
+        // Send message to a room - use Realtime DB
         const messageRef = ref(db, `messages/rooms/${roomId}`);
         await push(messageRef, {
           ...messageData,
@@ -346,7 +387,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         });
         console.log(`Message sent to room: ${roomId}`);
       } else if (receiverId) {
-        // Send private message - store in private messages path
+        // Send private message - use Realtime DB
         console.log(`Sending private message to ${receiverId}`);
         
         // Create messages in both sender's and receiver's paths

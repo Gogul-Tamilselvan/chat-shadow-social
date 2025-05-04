@@ -1,6 +1,18 @@
 
-import { db } from './firebase';
-import { ref, push, set, remove, get, update } from 'firebase/database';
+import { db, firestore } from './firebase';
+import { ref, push, set, remove, get } from 'firebase/database';
+import { 
+  collection, 
+  doc, 
+  setDoc, 
+  deleteDoc, 
+  getDoc, 
+  getDocs, 
+  query, 
+  where, 
+  updateDoc, 
+  Timestamp 
+} from 'firebase/firestore';
 
 // Friend request status options
 export enum FriendRequestStatus {
@@ -21,11 +33,13 @@ export const sendFriendRequest = async (
     throw new Error('A friend request already exists between these users');
   }
   
-  // Create the request
-  const requestsRef = ref(db, `friendRequests/${recipientId}/${senderId}`);
-  await set(requestsRef, {
+  // Create the request in Firestore
+  const requestId = `${senderId}_${recipientId}`;
+  await setDoc(doc(firestore, 'friendRequests', requestId), {
+    senderId,
+    recipientId,
     status: FriendRequestStatus.PENDING,
-    timestamp: new Date().toISOString()
+    timestamp: Timestamp.now()
   });
 };
 
@@ -34,13 +48,13 @@ export const checkFriendRequestExists = async (
   userId1: string, 
   userId2: string
 ): Promise<boolean> => {
-  const request1Ref = ref(db, `friendRequests/${userId1}/${userId2}`);
-  const request2Ref = ref(db, `friendRequests/${userId2}/${userId1}`);
+  const requestId1 = `${userId1}_${userId2}`;
+  const requestId2 = `${userId2}_${userId1}`;
   
-  const request1Snapshot = await get(request1Ref);
-  const request2Snapshot = await get(request2Ref);
+  const request1Doc = await getDoc(doc(firestore, 'friendRequests', requestId1));
+  const request2Doc = await getDoc(doc(firestore, 'friendRequests', requestId2));
   
-  return request1Snapshot.exists() || request2Snapshot.exists();
+  return request1Doc.exists() || request2Doc.exists();
 };
 
 // Check if users are friends
@@ -48,9 +62,9 @@ export const checkAreFriends = async (
   userId1: string, 
   userId2: string
 ): Promise<boolean> => {
-  const friends1Ref = ref(db, `friends/${userId1}/${userId2}`);
-  const snapshot = await get(friends1Ref);
-  return snapshot.exists();
+  const friendshipId = `${userId1}_${userId2}`;
+  const friendshipDoc = await getDoc(doc(firestore, 'friendships', friendshipId));
+  return friendshipDoc.exists();
 };
 
 // Respond to a friend request
@@ -59,68 +73,83 @@ export const respondToFriendRequest = async (
   recipientId: string, 
   accept: boolean
 ): Promise<void> => {
-  // Update the request
-  const requestRef = ref(db, `friendRequests/${recipientId}/${senderId}`);
+  // Update the request in Firestore
+  const requestId = `${senderId}_${recipientId}`;
+  const requestRef = doc(firestore, 'friendRequests', requestId);
   
   if (accept) {
     // Accept the request
-    await update(requestRef, {
-      status: FriendRequestStatus.ACCEPTED
+    await updateDoc(requestRef, {
+      status: FriendRequestStatus.ACCEPTED,
+      updatedAt: Timestamp.now()
     });
     
     // Add to friends list for both users
-    const friend1Ref = ref(db, `friends/${recipientId}/${senderId}`);
-    const friend2Ref = ref(db, `friends/${senderId}/${recipientId}`);
+    const friendship1Id = `${recipientId}_${senderId}`;
+    const friendship2Id = `${senderId}_${recipientId}`;
     
-    await set(friend1Ref, {
-      timestamp: new Date().toISOString()
+    await setDoc(doc(firestore, 'friendships', friendship1Id), {
+      userId: recipientId,
+      friendId: senderId,
+      timestamp: Timestamp.now()
     });
     
-    await set(friend2Ref, {
-      timestamp: new Date().toISOString()
+    await setDoc(doc(firestore, 'friendships', friendship2Id), {
+      userId: senderId,
+      friendId: recipientId,
+      timestamp: Timestamp.now()
     });
   } else {
     // Reject the request
-    await update(requestRef, {
-      status: FriendRequestStatus.REJECTED
+    await updateDoc(requestRef, {
+      status: FriendRequestStatus.REJECTED,
+      updatedAt: Timestamp.now()
     });
   }
 };
 
 // Get all pending friend requests for a user
 export const getPendingFriendRequests = async (userId: string) => {
-  const requestsRef = ref(db, `friendRequests/${userId}`);
-  const snapshot = await get(requestsRef);
+  const friendRequestsCollection = collection(firestore, 'friendRequests');
+  const q = query(
+    friendRequestsCollection, 
+    where('recipientId', '==', userId),
+    where('status', '==', FriendRequestStatus.PENDING)
+  );
   
-  if (!snapshot.exists()) {
-    return [];
-  }
-  
+  const snapshot = await getDocs(q);
   const requests: any[] = [];
-  const val = snapshot.val();
   
-  for (const senderId in val) {
-    if (val[senderId].status === FriendRequestStatus.PENDING) {
-      requests.push({
-        senderId,
-        ...val[senderId]
-      });
-    }
-  }
+  snapshot.forEach(doc => {
+    const data = doc.data();
+    requests.push({
+      id: doc.id,
+      senderId: data.senderId,
+      timestamp: data.timestamp,
+      status: data.status
+    });
+  });
   
   return requests;
 };
 
 // Get all friends for a user
 export const getFriendsList = async (userId: string) => {
-  const friendsRef = ref(db, `friends/${userId}`);
-  const snapshot = await get(friendsRef);
+  const friendshipsCollection = collection(firestore, 'friendships');
+  const q = query(
+    friendshipsCollection, 
+    where('userId', '==', userId)
+  );
   
-  if (!snapshot.exists()) {
-    return [];
-  }
+  const snapshot = await getDocs(q);
+  const friends: string[] = [];
   
-  return Object.keys(snapshot.val());
+  snapshot.forEach(doc => {
+    const data = doc.data();
+    friends.push(data.friendId);
+  });
+  
+  return friends;
 };
 
 // Remove a friend
@@ -128,9 +157,9 @@ export const removeFriend = async (
   userId1: string, 
   userId2: string
 ): Promise<void> => {
-  const friend1Ref = ref(db, `friends/${userId1}/${userId2}`);
-  const friend2Ref = ref(db, `friends/${userId2}/${userId1}`);
+  const friendship1Id = `${userId1}_${userId2}`;
+  const friendship2Id = `${userId2}_${userId1}`;
   
-  await remove(friend1Ref);
-  await remove(friend2Ref);
+  await deleteDoc(doc(firestore, 'friendships', friendship1Id));
+  await deleteDoc(doc(firestore, 'friendships', friendship2Id));
 };

@@ -21,9 +21,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
-export const db = getDatabase(app);
+export const db = getDatabase(app); // Realtime Database for messages
 export const storage = getStorage(app);
-export const firestore = getFirestore(app);
+export const firestore = getFirestore(app); // Firestore for user info, rooms, friend requests
 export { signInWithPopup };
 
 export default app;

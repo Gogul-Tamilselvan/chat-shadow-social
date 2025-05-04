@@ -1,7 +1,15 @@
 
 import { firestore, db } from "@/lib/firebase";
-import { doc, deleteDoc, query, collection, where, getDocs, Timestamp } from "firebase/firestore";
-import { ref, remove, query as rtdbQuery, orderByChild, get } from "firebase/database";
+import { 
+  doc, 
+  deleteDoc, 
+  query, 
+  collection, 
+  where, 
+  getDocs, 
+  Timestamp 
+} from "firebase/firestore";
+import { ref, remove, get } from "firebase/database";
 
 /**
  * Delete messages older than the specified hours
@@ -14,22 +22,10 @@ export const deleteOldMessages = async (hours: number = 1) => {
     
     console.log(`Deleting messages older than ${expirationTime.toISOString()}`);
     
-    // Delete from Firestore messages
-    const firestoreQuery = query(
-      collection(firestore, "messages"),
-      where("timestamp", "<", Timestamp.fromDate(expirationTime))
-    );
-    
-    const firestoreSnapshot = await getDocs(firestoreQuery);
-    const deletePromises: Promise<void>[] = [];
-    
-    firestoreSnapshot.forEach((docSnapshot) => {
-      deletePromises.push(deleteDoc(doc(firestore, "messages", docSnapshot.id)));
-    });
-    
     // Delete from Realtime Database room messages
     const roomsRef = ref(db, "messages/rooms");
     const roomsSnapshot = await get(roomsRef);
+    const deletePromises: Promise<void>[] = [];
     
     if (roomsSnapshot.exists()) {
       const rooms = roomsSnapshot.val();

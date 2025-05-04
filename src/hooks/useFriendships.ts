@@ -8,6 +8,8 @@ import {
   sendFriendRequest 
 } from "@/lib/friendRequests";
 import { toast } from "@/components/ui/sonner";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { firestore } from "@/lib/firebase";
 
 export function useFriendships(users: User[]) {
   const [friendsList, setFriendsList] = useState<string[]>([]);
@@ -18,33 +20,57 @@ export function useFriendships(users: User[]) {
   useEffect(() => {
     if (!currentUser) return;
     
-    // Load friends list and pending requests
-    const loadFriendData = async () => {
-      try {
-        const friends = await getFriendsList(currentUser.id);
-        setFriendsList(friends);
-        
-        // Get pending requests (sent by current user)
-        const allUsers = users.map(user => user.id);
-        const pendingReqs: string[] = [];
-        
-        for (const userId of allUsers) {
-          if (userId !== currentUser.id) {
-            const exists = await checkFriendRequestExists(currentUser.id, userId);
-            if (exists) {
-              pendingReqs.push(userId);
-            }
-          }
-        }
-        
-        setPendingRequests(pendingReqs);
-      } catch (error) {
-        console.error("Error loading friend data", error);
-      }
-    };
+    // Load friends list from Firestore
+    const friendsQuery = query(
+      collection(firestore, "friendships"),
+      where("userId", "==", currentUser.id)
+    );
     
-    loadFriendData();
-  }, [currentUser, users]);
+    const unsubscribe = onSnapshot(friendsQuery, (snapshot) => {
+      const friends: string[] = [];
+      
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        if (data.friendId) {
+          friends.push(data.friendId);
+        }
+      });
+      
+      setFriendsList(friends);
+    }, (error) => {
+      console.error("Error loading friends:", error);
+    });
+    
+    return () => unsubscribe();
+  }, [currentUser]);
+  
+  useEffect(() => {
+    if (!currentUser) return;
+    
+    // Load pending requests from Firestore
+    const pendingRequestsQuery = query(
+      collection(firestore, "friendRequests"),
+      where("senderId", "==", currentUser.id),
+      where("status", "==", "pending")
+    );
+    
+    const unsubscribe = onSnapshot(pendingRequestsQuery, (snapshot) => {
+      const pending: string[] = [];
+      
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        if (data.recipientId) {
+          pending.push(data.recipientId);
+        }
+      });
+      
+      setPendingRequests(pending);
+    }, (error) => {
+      console.error("Error loading pending requests:", error);
+    });
+    
+    return () => unsubscribe();
+  }, [currentUser]);
 
   const handleSendFriendRequest = async (userId: string) => {
     if (!currentUser) return;

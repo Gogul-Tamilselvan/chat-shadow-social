@@ -6,13 +6,15 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Check, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { onValue, ref, get } from 'firebase/database';
-import { db } from '@/lib/firebase';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { firestore } from '@/lib/firebase';
 import { User } from '@/types/user';
+import { FriendRequestStatus } from '@/lib/friendRequests';
 
 interface FriendRequest {
+  id: string;
   senderId: string;
-  timestamp: string;
+  timestamp: any;
   senderDetails?: User;
 }
 
@@ -25,35 +27,58 @@ export function FriendRequests() {
   useEffect(() => {
     if (!currentUser) return;
     
-    // Listen for real-time updates to friend requests
-    const requestsRef = ref(db, `friendRequests/${currentUser.id}`);
-    const unsubscribe = onValue(requestsRef, async (snapshot) => {
-      if (!snapshot.exists()) {
-        setRequests([]);
-        return;
-      }
-      
-      const val = snapshot.val();
+    // Listen for real-time updates to friend requests from Firestore
+    const requestsQuery = query(
+      collection(firestore, 'friendRequests'),
+      where('recipientId', '==', currentUser.id),
+      where('status', '==', FriendRequestStatus.PENDING)
+    );
+    
+    const unsubscribe = onSnapshot(requestsQuery, async (snapshot) => {
       const pendingRequests: FriendRequest[] = [];
       
-      for (const senderId in val) {
-        if (val[senderId].status === 'pending') {
-          // Get the sender's user details
-          const userRef = ref(db, `users/${senderId}`);
-          const userSnapshot = await get(userRef);
+      for (const doc of snapshot.docs) {
+        const data = doc.data();
+        
+        // Get the sender's user details
+        try {
+          const userSnapshot = await firestore
+            .collection('users')
+            .doc(data.senderId)
+            .get();
           
+          if (userSnapshot.exists()) {
+            const userData = userSnapshot.data();
+            
+            pendingRequests.push({
+              id: doc.id,
+              senderId: data.senderId,
+              timestamp: data.timestamp,
+              senderDetails: userData ? {
+                id: data.senderId,
+                ...userData
+              } as User : undefined
+            });
+          } else {
+            pendingRequests.push({
+              id: doc.id,
+              senderId: data.senderId,
+              timestamp: data.timestamp
+            });
+          }
+        } catch (error) {
+          console.error("Error fetching user details:", error);
           pendingRequests.push({
-            senderId,
-            timestamp: val[senderId].timestamp,
-            senderDetails: userSnapshot.exists() ? {
-              id: senderId,
-              ...userSnapshot.val()
-            } : undefined
+            id: doc.id,
+            senderId: data.senderId,
+            timestamp: data.timestamp
           });
         }
       }
       
       setRequests(pendingRequests);
+    }, (error) => {
+      console.error("Error listening to friend requests:", error);
     });
     
     return () => unsubscribe();
@@ -93,7 +118,7 @@ export function FriendRequests() {
       <h3 className="font-medium">Friend Requests</h3>
       <div className="space-y-2">
         {requests.map((request) => (
-          <div key={request.senderId} className="flex items-center justify-between gap-2 p-2 bg-muted/50 rounded">
+          <div key={request.id} className="flex items-center justify-between gap-2 p-2 bg-muted/50 rounded">
             <div className="flex items-center gap-2">
               <Avatar className="h-8 w-8">
                 {request.senderDetails?.photoURL && (
